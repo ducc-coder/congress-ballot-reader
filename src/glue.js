@@ -1,3 +1,5 @@
+// The name in an Entry cell, without the extension's own per-row button.
+function entryText(c){ if(!c) return ''; return [...c.childNodes].filter(n=>!(n.classList&&n.classList.contains('jr-row'))).map(n=>n.textContent).join('').replace(/\s+/g,' ').trim(); }
 async function pairingRosters(P,tid,myName){
   // Reads the tournament's posted pairings and returns {round: Set(names in your chamber)}.
   const norm=t=>t.replace(/\s+/g,' ').trim().toLowerCase();
@@ -23,7 +25,9 @@ async function run(opts={}){
   const nn=t=>(t||'').replace(/\s+/g,' ').trim().toLowerCase();
   const skip=name=>!!opts.only&&nn(name)!==nn(opts.only);
   const say=m=>{ if(opts.say) opts.say(m); else alert(m); };
-  const P=async u=>{const r=await fetch(u,{credentials:'include'});return {doc:new DOMParser().parseFromString(await r.text(),'text/html'),url:r.url}};
+  // Every Tabroom page is fetched at most once per page view, so after the first click the others are quick.
+  const pc=(window.__judgeRanksPages=window.__judgeRanksPages||{});
+  const P=u=>pc[u]||(pc[u]=(async()=>{const r=await fetch(u,{credentials:'include'});return {doc:new DOMParser().parseFromString(await r.text(),'text/html'),url:r.url}})().catch(e=>{delete pc[u]; throw e;}));
   const tid=new URLSearchParams(location.search).get('tourn_id');
   // 1. read the Ballots column of every results table on this page
   const tables=[];
@@ -48,8 +52,8 @@ async function run(opts={}){
       for(const r of (t.tBodies[0]?[...t.tBodies[0].rows]:[])){
         let c=r.querySelector('td.judge-ranks'); if(!c){ c=document.createElement('td'); c.className='judge-ranks'; r.appendChild(c); }
         c.style.whiteSpace='pre-line'; c.style.minWidth='300px'; c.style.textAlign='left';
-        const rn0=(r.cells[ei]?.textContent||'').trim(); c.textContent=skip(rn0)?'':roundResultText(RP,rn0); if(c.textContent) named++;
-        if(opts.only&&!skip(rn0)){ r.style.background='#fff3b0'; r.scrollIntoView({block:'center'}); }
+        const rn0=entryText(r.cells[ei]); if(skip(rn0)){ if(!c.dataset.shown) c.textContent=''; } else { c.textContent=roundResultText(RP,rn0); c.dataset.shown='1'; } if(c.textContent) named++;
+        if(opts.only&&!skip(rn0)){ r.style.background='#fff3b0'; if(opts.scroll!==false) r.scrollIntoView({block:'center'}); }
       }
     }
     const box=document.getElementById('judge-names-note')||document.createElement('div'); box.id='judge-names-note';
@@ -62,7 +66,7 @@ async function run(opts={}){
   for(const {t,bi,ei} of tables) for(const r of (t.tBodies[0]?[...t.tBodies[0].rows]:[])){
     const c=r.cells[bi]; if(!c) continue; if(!c.dataset.raw) c.dataset.raw=c.textContent.trim();
     const raw=c.dataset.raw; if(!raw.startsWith('R')) continue;
-    const name=(r.cells[ei]?.textContent||'').trim(); entries[name]=entries[name]||{};
+    const name=entryText(r.cells[ei]); entries[name]=entries[name]||{};
     parseR(raw).forEach(x=>{ if(x.ranks) entries[name][x.round]=x.ranks; });
   }
   // 1b. named judge columns from the tournament's round results pages, when it posts them
@@ -124,9 +128,11 @@ async function run(opts={}){
       c.style.setProperty('display','table-cell','important'); c.style.whiteSpace='pre-line'; c.style.minWidth='300px'; c.style.textAlign='left';
       if(r.parentNode.tagName==='THEAD'){ c.textContent='Judge ranks'; return; }
       const raw=c.dataset.raw||c.textContent.trim(); c.dataset.raw=raw;
-      const name=(r.cells[ei]?.textContent||'').trim();
-      if(skip(name)){ c.textContent=''; return; }
-      if(opts.only){ r.style.background='#fff3b0'; r.scrollIntoView({block:'center'}); }
+      const name=entryText(r.cells[ei]);
+      // With one person picked, other rows keep what an earlier click showed, or stay blank.
+      if(skip(name)){ if(!c.dataset.shown) c.textContent=''; return; }
+      c.dataset.shown='1';
+      if(opts.only){ r.style.background='#fff3b0'; if(opts.scroll!==false) r.scrollIntoView({block:'center'}); }
       if(raw.startsWith('{')){ try{c.textContent=fmtJSON(raw)}catch(e){} return; }
       c.textContent=parseR(raw).map(x=>{ if(!x.ranks) return x.raw;
         const rn=RR.names[x.round]&&RR.names[x.round][name];

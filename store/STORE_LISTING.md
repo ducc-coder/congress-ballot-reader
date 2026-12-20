@@ -19,7 +19,7 @@ Tabroom shows Congressional Debate results as totals. The rank each judge gave i
 Congress Ballot Reader adds a bar above the results table:
 
 - Show for everyone: adds a "Judge ranks" column, for example "Session 3: Meng 5, Liubovich 5, Fusfeld 14 (total 24)".
-- One person: type a competitor's name to fill in and highlight just their row.
+- One person: type a competitor's name, or click the small "Judge ranks" button next to any name, to fill in and highlight just that row.
 
 How it names the judges:
 - It reads the tournament's round results pages, which list each chamber's judges, and matches every competitor's

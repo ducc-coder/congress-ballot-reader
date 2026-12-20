@@ -3,7 +3,7 @@
   const isResults=[...document.querySelectorAll('table')].some(t=>t.tHead&&t.tHead.rows[0]&&[...t.tHead.rows[0].cells].some(c=>/^(Ballots|Entry)$/.test(c.textContent.trim())));
   if(!isResults||document.getElementById('judge-ranks-bar')) return;
   const first=[...document.querySelectorAll('table')].find(t=>t.tHead&&t.tHead.rows[0]);
-  const names=[...new Set([...document.querySelectorAll('table')].flatMap(t=>{const h=t.tHead&&t.tHead.rows[0]; if(!h) return []; const i=[...h.cells].findIndex(c=>c.textContent.trim()==='Entry'); return i<0?[]:[...(t.tBodies[0]?.rows||[])].map(r=>(r.cells[i]?.textContent||'').trim()).filter(Boolean);}))].sort();
+  const names=[...new Set([...document.querySelectorAll('table')].flatMap(t=>{const h=t.tHead&&t.tHead.rows[0]; if(!h) return []; const i=[...h.cells].findIndex(c=>c.textContent.trim()==='Entry'); return i<0?[]:[...(t.tBodies[0]?.rows||[])].map(r=>entryText(r.cells[i])).filter(Boolean);}))].sort();
   const bar=document.createElement('div'); bar.id='judge-ranks-bar';
   // Tabroom's own CSS restyles buttons and inputs, so reset everything inside the bar and style it here.
   if(!document.getElementById('judge-ranks-style')){
@@ -18,7 +18,9 @@
       '#judge-ranks-bar .jr-btn.jr-light:hover{background:#e8eef5;}',
       '#judge-ranks-bar .jr-or{color:#555;}',
       '#judge-ranks-bar input{width:220px;padding:6px 8px;border:1px solid #9aaabb;border-radius:4px;background:#fff;color:#222;}',
-      '#judge-ranks-bar .jr-status{color:#555;}'
+      '#judge-ranks-bar .jr-status{color:#555;}',
+      'table td button.jr-row.jr-row{all:revert;display:inline-block;margin:0 0 0 8px;padding:1px 7px;border:1px solid #9aaabb;border-radius:10px;background:#fff;color:#1b365d;font:600 11px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;white-space:nowrap;cursor:pointer;vertical-align:middle;width:auto;height:auto;text-transform:none;}',
+      'table td button.jr-row.jr-row:hover{background:#e8eef5;}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -28,14 +30,29 @@
   const status=bar.querySelector('#judge-ranks-status');
   bar.querySelector('input').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();bar.querySelector('[data-a="one"]').click();}});
   let busy=false;
-  bar.addEventListener('click',async e=>{
-    const a=e.target.dataset&&e.target.dataset.a; if(!a||busy) return;
-    const only=a==='one'?bar.querySelector('input').value.trim():null;
-    if(a==='one'&&!only){ status.textContent='Type a name first.'; return; }
-    busy=true; status.textContent='Loading…';
+  const go=async(only,scroll)=>{
+    if(busy){ status.textContent='Still loading, one moment…'; return; }
+    busy=true; status.textContent=only?'Loading '+only+'…':'Loading…'; const start=status.textContent;
     document.querySelectorAll('tr').forEach(r=>r.style.background='');
-    try{ await run({only, say:m=>{status.textContent=m;}}); if(status.textContent==='Loading…') status.textContent='Done.'; }
+    try{ await run({only, scroll, say:m=>{status.textContent=m;}}); if(status.textContent===start) status.textContent='Done.'; }
     catch(err){ status.textContent='Something went wrong: '+err.message; }
     busy=false;
+  };
+  bar.addEventListener('click',e=>{
+    const a=e.target.dataset&&e.target.dataset.a; if(!a) return;
+    const only=a==='one'?bar.querySelector('input').value.trim():null;
+    if(a==='one'&&!only){ status.textContent='Type a name first.'; return; }
+    go(only,true);
+  });
+  // A small button next to every name shows that one person's judge ranks.
+  document.querySelectorAll('table').forEach(t=>{
+    const h=t.tHead&&t.tHead.rows[0]; if(!h) return;
+    const i=[...h.cells].findIndex(c=>c.textContent.trim()==='Entry'); if(i<0) return;
+    [...(t.tBodies[0]?.rows||[])].forEach(r=>{
+      const c=r.cells[i]; const n=entryText(c); if(!n||c.querySelector('.jr-row')) return;
+      const b=document.createElement('button'); b.type='button'; b.className='jr-row'; b.textContent='Judge ranks'; b.title='Show '+n+'\u2019s judge ranks';
+      b.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); go(n,false); });
+      c.appendChild(b);
+    });
   });
 })();

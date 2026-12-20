@@ -163,6 +163,8 @@ function roundResultText(pages,name){
     lines.push(`${pg.label}: `+reg.map(j=>`${j.name} ${j.rank}`).join(', ')+(par.length?`; parli ${par.map(j=>j.name+' '+j.rank).join(', ')}`:'')); }
   return lines.join('\n');
 }
+// The name in an Entry cell, without the extension's own per-row button.
+function entryText(c){ if(!c) return ''; return [...c.childNodes].filter(n=>!(n.classList&&n.classList.contains('jr-row'))).map(n=>n.textContent).join('').replace(/\s+/g,' ').trim(); }
 async function pairingRosters(P,tid,myName){
   // Reads the tournament's posted pairings and returns {round: Set(names in your chamber)}.
   const norm=t=>t.replace(/\s+/g,' ').trim().toLowerCase();
@@ -188,7 +190,9 @@ async function run(opts={}){
   const nn=t=>(t||'').replace(/\s+/g,' ').trim().toLowerCase();
   const skip=name=>!!opts.only&&nn(name)!==nn(opts.only);
   const say=m=>{ if(opts.say) opts.say(m); else alert(m); };
-  const P=async u=>{const r=await fetch(u,{credentials:'include'});return {doc:new DOMParser().parseFromString(await r.text(),'text/html'),url:r.url}};
+  // Every Tabroom page is fetched at most once per page view, so after the first click the others are quick.
+  const pc=(window.__judgeRanksPages=window.__judgeRanksPages||{});
+  const P=u=>pc[u]||(pc[u]=(async()=>{const r=await fetch(u,{credentials:'include'});return {doc:new DOMParser().parseFromString(await r.text(),'text/html'),url:r.url}})().catch(e=>{delete pc[u]; throw e;}));
   const tid=new URLSearchParams(location.search).get('tourn_id');
   // 1. read the Ballots column of every results table on this page
   const tables=[];
@@ -213,8 +217,8 @@ async function run(opts={}){
       for(const r of (t.tBodies[0]?[...t.tBodies[0].rows]:[])){
         let c=r.querySelector('td.judge-ranks'); if(!c){ c=document.createElement('td'); c.className='judge-ranks'; r.appendChild(c); }
         c.style.whiteSpace='pre-line'; c.style.minWidth='300px'; c.style.textAlign='left';
-        const rn0=(r.cells[ei]?.textContent||'').trim(); c.textContent=skip(rn0)?'':roundResultText(RP,rn0); if(c.textContent) named++;
-        if(opts.only&&!skip(rn0)){ r.style.background='#fff3b0'; r.scrollIntoView({block:'center'}); }
+        const rn0=entryText(r.cells[ei]); if(skip(rn0)){ if(!c.dataset.shown) c.textContent=''; } else { c.textContent=roundResultText(RP,rn0); c.dataset.shown='1'; } if(c.textContent) named++;
+        if(opts.only&&!skip(rn0)){ r.style.background='#fff3b0'; if(opts.scroll!==false) r.scrollIntoView({block:'center'}); }
       }
     }
     const box=document.getElementById('judge-names-note')||document.createElement('div'); box.id='judge-names-note';
@@ -227,7 +231,7 @@ async function run(opts={}){
   for(const {t,bi,ei} of tables) for(const r of (t.tBodies[0]?[...t.tBodies[0].rows]:[])){
     const c=r.cells[bi]; if(!c) continue; if(!c.dataset.raw) c.dataset.raw=c.textContent.trim();
     const raw=c.dataset.raw; if(!raw.startsWith('R')) continue;
-    const name=(r.cells[ei]?.textContent||'').trim(); entries[name]=entries[name]||{};
+    const name=entryText(r.cells[ei]); entries[name]=entries[name]||{};
     parseR(raw).forEach(x=>{ if(x.ranks) entries[name][x.round]=x.ranks; });
   }
   // 1b. named judge columns from the tournament's round results pages, when it posts them
@@ -289,9 +293,11 @@ async function run(opts={}){
       c.style.setProperty('display','table-cell','important'); c.style.whiteSpace='pre-line'; c.style.minWidth='300px'; c.style.textAlign='left';
       if(r.parentNode.tagName==='THEAD'){ c.textContent='Judge ranks'; return; }
       const raw=c.dataset.raw||c.textContent.trim(); c.dataset.raw=raw;
-      const name=(r.cells[ei]?.textContent||'').trim();
-      if(skip(name)){ c.textContent=''; return; }
-      if(opts.only){ r.style.background='#fff3b0'; r.scrollIntoView({block:'center'}); }
+      const name=entryText(r.cells[ei]);
+      // With one person picked, other rows keep what an earlier click showed, or stay blank.
+      if(skip(name)){ if(!c.dataset.shown) c.textContent=''; return; }
+      c.dataset.shown='1';
+      if(opts.only){ r.style.background='#fff3b0'; if(opts.scroll!==false) r.scrollIntoView({block:'center'}); }
       if(raw.startsWith('{')){ try{c.textContent=fmtJSON(raw)}catch(e){} return; }
       c.textContent=parseR(raw).map(x=>{ if(!x.ranks) return x.raw;
         const rn=RR.names[x.round]&&RR.names[x.round][name];
@@ -317,7 +323,7 @@ async function run(opts={}){
   const isResults=[...document.querySelectorAll('table')].some(t=>t.tHead&&t.tHead.rows[0]&&[...t.tHead.rows[0].cells].some(c=>/^(Ballots|Entry)$/.test(c.textContent.trim())));
   if(!isResults||document.getElementById('judge-ranks-bar')) return;
   const first=[...document.querySelectorAll('table')].find(t=>t.tHead&&t.tHead.rows[0]);
-  const names=[...new Set([...document.querySelectorAll('table')].flatMap(t=>{const h=t.tHead&&t.tHead.rows[0]; if(!h) return []; const i=[...h.cells].findIndex(c=>c.textContent.trim()==='Entry'); return i<0?[]:[...(t.tBodies[0]?.rows||[])].map(r=>(r.cells[i]?.textContent||'').trim()).filter(Boolean);}))].sort();
+  const names=[...new Set([...document.querySelectorAll('table')].flatMap(t=>{const h=t.tHead&&t.tHead.rows[0]; if(!h) return []; const i=[...h.cells].findIndex(c=>c.textContent.trim()==='Entry'); return i<0?[]:[...(t.tBodies[0]?.rows||[])].map(r=>entryText(r.cells[i])).filter(Boolean);}))].sort();
   const bar=document.createElement('div'); bar.id='judge-ranks-bar';
   // Tabroom's own CSS restyles buttons and inputs, so reset everything inside the bar and style it here.
   if(!document.getElementById('judge-ranks-style')){
@@ -332,7 +338,9 @@ async function run(opts={}){
       '#judge-ranks-bar .jr-btn.jr-light:hover{background:#e8eef5;}',
       '#judge-ranks-bar .jr-or{color:#555;}',
       '#judge-ranks-bar input{width:220px;padding:6px 8px;border:1px solid #9aaabb;border-radius:4px;background:#fff;color:#222;}',
-      '#judge-ranks-bar .jr-status{color:#555;}'
+      '#judge-ranks-bar .jr-status{color:#555;}',
+      'table td button.jr-row.jr-row{all:revert;display:inline-block;margin:0 0 0 8px;padding:1px 7px;border:1px solid #9aaabb;border-radius:10px;background:#fff;color:#1b365d;font:600 11px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;white-space:nowrap;cursor:pointer;vertical-align:middle;width:auto;height:auto;text-transform:none;}',
+      'table td button.jr-row.jr-row:hover{background:#e8eef5;}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -342,15 +350,30 @@ async function run(opts={}){
   const status=bar.querySelector('#judge-ranks-status');
   bar.querySelector('input').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();bar.querySelector('[data-a="one"]').click();}});
   let busy=false;
-  bar.addEventListener('click',async e=>{
-    const a=e.target.dataset&&e.target.dataset.a; if(!a||busy) return;
-    const only=a==='one'?bar.querySelector('input').value.trim():null;
-    if(a==='one'&&!only){ status.textContent='Type a name first.'; return; }
-    busy=true; status.textContent='Loading…';
+  const go=async(only,scroll)=>{
+    if(busy){ status.textContent='Still loading, one moment…'; return; }
+    busy=true; status.textContent=only?'Loading '+only+'…':'Loading…'; const start=status.textContent;
     document.querySelectorAll('tr').forEach(r=>r.style.background='');
-    try{ await run({only, say:m=>{status.textContent=m;}}); if(status.textContent==='Loading…') status.textContent='Done.'; }
+    try{ await run({only, scroll, say:m=>{status.textContent=m;}}); if(status.textContent===start) status.textContent='Done.'; }
     catch(err){ status.textContent='Something went wrong: '+err.message; }
     busy=false;
+  };
+  bar.addEventListener('click',e=>{
+    const a=e.target.dataset&&e.target.dataset.a; if(!a) return;
+    const only=a==='one'?bar.querySelector('input').value.trim():null;
+    if(a==='one'&&!only){ status.textContent='Type a name first.'; return; }
+    go(only,true);
+  });
+  // A small button next to every name shows that one person's judge ranks.
+  document.querySelectorAll('table').forEach(t=>{
+    const h=t.tHead&&t.tHead.rows[0]; if(!h) return;
+    const i=[...h.cells].findIndex(c=>c.textContent.trim()==='Entry'); if(i<0) return;
+    [...(t.tBodies[0]?.rows||[])].forEach(r=>{
+      const c=r.cells[i]; const n=entryText(c); if(!n||c.querySelector('.jr-row')) return;
+      const b=document.createElement('button'); b.type='button'; b.className='jr-row'; b.textContent='Judge ranks'; b.title='Show '+n+'\u2019s judge ranks';
+      b.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); go(n,false); });
+      c.appendChild(b);
+    });
   });
 })();
 })();

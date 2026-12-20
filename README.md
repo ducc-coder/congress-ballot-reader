@@ -5,6 +5,7 @@ This extension adds a bar above the results table with two buttons:
 
 - **Show for everyone:** fills in a "Judge ranks" column, e.g. "Session 3: Meng 5, Liubovich 5, Fusfeld 14 (total 24)".
 - **One person:** type a competitor's name to show only their row, highlighted.
+- **Judge ranks button on every row:** click it next to any name to fill in just that person. Earlier rows stay filled in.
 
 ## Where the judge names come from
 1. The tournament's "Round results" pages, when posted. They name each chamber's judges, and the extension matches
