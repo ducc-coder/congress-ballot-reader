@@ -28,6 +28,11 @@ function labelRow(nm, ranks){
     else out[k]=x?`${x} ${ranks[k]}`:`? ${ranks[k]}`; });
   return out.join(', ');
 }
+// The same labels as data: [{name, rank, parli}], name '?' for an unknown judge, "A or B" when it can't tell.
+function labelParts(nm, ranks){
+  return labelRow(nm, ranks).split(', ').map((t,i)=>{ const m=t.match(/^(.*) (\d+)$/); const name=m?m[1]:t;
+    const parli=/ \(parli\)$/.test(name); return {name:parli?name.replace(/ \(parli\)$/,''):name, rank:ranks[i], parli}; });
+}
 // Tabroom orders each session's judges by internal judge ID. A judge who appears in more than one
 // of your sessions links those sessions' orders, which can settle a tie.
 function resolveTies(names){
@@ -91,4 +96,4 @@ function findChamber(entries, userName, sessions, cap=300){
   const sure=Object.keys(cnt).filter(n=>cnt[n]===sols.length), maybe=Object.keys(cnt).filter(n=>cnt[n]<sols.length);
   return {sure, maybe, unplaceable:optional.filter(n=>n!==userName), solutions:sols.length, capped:sols.length>=cap};
 }
-if(typeof module!=='undefined') module.exports={parseR,nameSlots,findChamber,labelRow,cap};
+if(typeof module!=='undefined') module.exports={parseR,nameSlots,findChamber,labelRow,labelParts,cap};

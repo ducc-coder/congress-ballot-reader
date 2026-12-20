@@ -20,6 +20,12 @@ Congress Ballot Reader adds a bar above the results table:
 
 - Show for everyone: adds a "Judge ranks" column, for example "Session 3: Meng 5, Liubovich 5, Fusfeld 14 (total 24)".
 - One person: type a competitor's name, or click the small "Judge ranks" button next to any name, to fill in and highlight just that row.
+- A team: pick a school to fill in and highlight everyone from it.
+- Ranks are colored from green (1) to red (9 or worse), sessions where the judges were far apart are marked "split",
+  and every judge's name links to their Tabroom paradigm.
+- By judge: see the order one judge ranked their chamber in.
+- Who advanced?: marks who made the next round, and how far everyone else was from the break in their chamber.
+- Copy for Sheets / Download CSV: every judge's rank, one per line, for Google Sheets or Excel.
 
 How it names the judges:
 - It reads the tournament's round results pages, which list each chamber's judges, and matches every competitor's
@@ -34,7 +40,7 @@ matched all 1,208 sessions.
 Useful for debaters reading their ballots after a tournament, and for coaches looking at how judges ranked a chamber.
 
 Privacy: it runs only on Tabroom results pages and only when you press a button. It reads tabroom.com pages with
-your own sign-in and sends nothing anywhere else. It collects no data.
+your own sign-in and sends nothing anywhere else. It collects no data. Copies and CSV files stay on your computer.
 
 Not affiliated with Tabroom or the National Speech & Debate Association.
 

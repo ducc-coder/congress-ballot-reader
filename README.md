@@ -1,11 +1,20 @@
 # Congress Ballot Reader for Tabroom
 
 Tabroom's Congress results pages hide every judge's raw rank in a column called "Ballots", with no judge names.
-This extension adds a bar above the results table with two buttons:
+This extension adds a bar above the results table:
 
 - **Show for everyone:** fills in a "Judge ranks" column, e.g. "Session 3: Meng 5, Liubovich 5, Fusfeld 14 (total 24)".
+  Each rank is colored from green (1) to red (9 or worse), a session where the judges were 5 or more ranks apart is
+  marked "split", and each judge's name links to their paradigm on Tabroom.
 - **One person:** type a competitor's name to show only their row, highlighted.
+- **A team:** pick a school to fill in and highlight everyone from it.
 - **Judge ranks button on every row:** click it next to any name to fill in just that person. Earlier rows stay filled in.
+- **By judge:** pick a judge and see the order they ranked their chamber in, next to the other judges' ranks.
+- **Who advanced?:** adds a "Break" column. It reads the next round's results page (for example Semifinals) to mark
+  who advanced, and shows everyone else how far they were from the last person in their chamber who did, in the
+  tournament's own first tiebreaker (for example RkPm).
+- **Copy for Sheets / Download CSV:** every judge's rank, one per line (entry, school, session, judge, rank, role,
+  session total, split), ready for Google Sheets or Excel.
 
 ## Where the judge names come from
 1. The tournament's "Round results" pages, when posted. They name each chamber's judges, and the extension matches
@@ -29,12 +38,13 @@ sign-in and sends nothing anywhere else. It loads at most a few pages per click.
 Not affiliated with Tabroom or the National Speech & Debate Association.
 
 ## Console snippet (no install)
-`snippet/judge-ranks-snippet.js` does the same thing without installing anything: open a Congress results page,
-open the browser console, paste the file's contents and press Enter.
+`snippet/judge-ranks-snippet.js` does what "Show for everyone" does, without installing anything: open a Congress
+results page, open the browser console, paste the file's contents and press Enter. The other buttons (team, by
+judge, who advanced, export) are in the extension only.
 
 ## Repository layout
-- `src/`: the source. `core.js` decodes the Ballots column, `rr.js` reads round results pages, `glue.js` fills
-  the table, `ui.js` draws the button bar.
+- `src/`: the source. `core.js` decodes the Ballots column, `rr.js` reads round results pages, `view.js` draws
+  the cells and the judge view, break column and export, `glue.js` fills the table, `ui.js` draws the button bar.
 - `extension/`: the Chrome extension (Manifest V3). `content.js` is built from `src/`.
 - `snippet/`: the console version, also built from `src/`.
 - `store/`: text for the Chrome Web Store listing.

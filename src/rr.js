@@ -17,7 +17,7 @@ async function fetchRoundResults(P,tid){
     for(const tr of d.querySelectorAll('table tr')){
       const cells=[...tr.cells]; if(cells.length<4) continue;
       if(cells[0].tagName==='TH'){ const hs=cells.map(c=>c.textContent.trim()); const ni=['Name','Entry','Code'].map(h=>hs.indexOf(h)).find(i=>i>=0)??-1; const ji=hs.indexOf('Institution')+1; if(ni<0||ji<1){ cur=null; continue; }
-        cur={ni,ji,cols:cells.slice(ji).map(c=>{const tx=c.textContent.trim(); return {name:lastName(c.getAttribute('title')||tx.replace(/^[A-Z]+\d*\s*[–-]\s*/,'')), parli:/^P\s*[–-]/.test(tx)};}),rows:[]}; chambers.push(cur); continue; }
+        cur={ni,ji,cols:cells.slice(ji).map(c=>{const tx=c.textContent.trim(), full=c.getAttribute('title')||tx.replace(/^[A-Z]+\d*\s*[–-]\s*/,''); const w=full.trim().split(/\s+/); return {name:lastName(full), first:w.length>1?w[0]:'', parli:/^P\s*[–-]/.test(tx)};}),rows:[]}; chambers.push(cur); continue; }
       if(!cur) continue;
       cur.rows.push({name:(cells[cur.ni]?.textContent||'').replace(/\s+/g,' ').trim().replace(/^[A-Z0-9]{1,4} (?=[A-Z][a-z])/,''), ranks:cells.slice(cur.ji).map(c=>{const m=c.textContent.trim().match(/^\d+/); return m?+m[0]:null;})});
     }
@@ -30,13 +30,13 @@ async function fetchRoundResults(P,tid){
 // is usually the same for a whole chamber, but not always (at NCFL 2026 some people's slots were in another
 // order), so each row is matched on its own: a judge is named for a slot when the ranks agree.
 function roundResultNames(pages,entries){
-  const out={}, parli={}; const norm=t=>t.replace(/\s+/g,' ').trim().toLowerCase();
+  const out={}, parli={}, chamber={}, first={}; const norm=t=>t.replace(/\s+/g,' ').trim().toLowerCase();
   const byNorm={}; Object.keys(entries).forEach(n=>byNorm[norm(n)]=n);
   const key=a=>a.slice().sort((x,y)=>x-y).join(',');
-  for(const pg of pages) for(const ch of pg.chambers){
+  pages.forEach((pg,pi)=>pg.chambers.forEach((ch,ci)=>{
     const all=ch.cols.map((c,i)=>i), jc=all.filter(i=>!ch.cols[i].parli), pc=all.filter(i=>ch.cols[i].parli);
     const rows0=ch.rows.map(r=>({name:byNorm[norm(r.name)],ranks:r.ranks})).filter(r=>r.name);
-    if(!rows0.length) continue;
+    if(!rows0.length) return;
     const rounds=new Set(); rows0.forEach(r=>Object.keys(entries[r.name]).forEach(k=>rounds.add(k)));
     // Some tournaments count the parliamentarian's rank in the Ballots column, some keep it separate: try both.
     let hit=null;
@@ -50,21 +50,23 @@ function roundResultNames(pages,entries){
       }
       if(fits.length===1){ hit=fits[0]; break; }
     }
-    if(!hit) continue;
+    if(!hit) return;
     const {s,rows,use}=hit; const label=j=>ch.cols[j].name+(ch.cols[j].parli?' (parli)':'');
     const extra=pc.filter(i=>!use.includes(i));
-    out[s]=out[s]||{}; parli[s]=parli[s]||{};
+    out[s]=out[s]||{}; parli[s]=parli[s]||{}; chamber[s]=chamber[s]||{};
+    ch.cols.forEach(c=>{ if(c.first) first[s+'|'+c.name]=c.first; });
     rows.forEach(r=>{ const left=use.slice(); out[s][r.name]=entries[r.name][s].map(v=>{const k=left.findIndex(j=>r.ranks[j]===v); return label(left.splice(k,1)[0]);});
-      const pv=extra.filter(i=>r.ranks[i]!=null).map(i=>`${ch.cols[i].name} ${r.ranks[i]}`); if(pv.length) parli[s][r.name]=pv.join(', '); });
-  }
-  return {names:out, parli};
+      chamber[s][r.name]=pi+'-'+ci;
+      const pv=extra.filter(i=>r.ranks[i]!=null).map(i=>({name:ch.cols[i].name, first:ch.cols[i].first, rank:r.ranks[i]})); if(pv.length) parli[s][r.name]=pv; });
+  }));
+  return {names:out, parli, chamber, first};
 }
 // For results pages with no Ballots column: each entry's ranks straight from the round results pages.
-function roundResultText(pages,name){
-  const norm=t=>t.replace(/\s+/g,' ').trim().toLowerCase(); const me=norm(name); const lines=[];
-  for(const pg of pages) for(const ch of pg.chambers){ const r=ch.rows.find(x=>norm(x.name)===me); if(!r) continue;
-    const js=ch.cols.map((c,i)=>({...c,rank:r.ranks[i]})).filter(j=>j.rank!=null);
+function roundResultSessions(pages,name){
+  const norm=t=>t.replace(/\s+/g,' ').trim().toLowerCase(); const me=norm(name); const out=[];
+  pages.forEach((pg,pi)=>pg.chambers.forEach((ch,ci)=>{ const r=ch.rows.find(x=>norm(x.name)===me); if(!r) return;
+    const js=ch.cols.map((c,i)=>({name:c.name,first:c.first,parli:c.parli,rank:r.ranks[i]})).filter(j=>j.rank!=null);
     const reg=js.filter(j=>!j.parli), par=js.filter(j=>j.parli);
-    lines.push(`${pg.label}: `+reg.map(j=>`${j.name} ${j.rank}`).join(', ')+(par.length?`; parli ${par.map(j=>j.name+' '+j.rank).join(', ')}`:'')); }
-  return lines.join('\n');
+    out.push({label:pg.label, judges:reg.map(j=>({name:j.name,first:j.first,rank:j.rank})), total:null, extra:par.map(j=>({name:j.name,first:j.first,rank:j.rank})), chamber:pi+'-'+ci}); }));
+  return out;
 }

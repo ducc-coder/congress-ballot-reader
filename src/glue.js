@@ -20,14 +20,22 @@ async function pairingRosters(P,tid,myName){
   }
   return out;
 }
-async function run(opts={}){
-  // opts.only: show judge names for this one person's row only (others stay blank).
-  const nn=t=>(t||'').replace(/\s+/g,' ').trim().toLowerCase();
-  const skip=name=>!!opts.only&&nn(name)!==nn(opts.only);
-  const say=m=>{ if(opts.say) opts.say(m); else alert(m); };
-  // Every Tabroom page is fetched at most once per page view, so after the first click the others are quick.
+// Every Tabroom page is fetched at most once per page view, so after the first click the others are quick.
+function pageGetter(){
   const pc=(window.__judgeRanksPages=window.__judgeRanksPages||{});
-  const P=u=>pc[u]||(pc[u]=(async()=>{const r=await fetch(u,{credentials:'include'});return {doc:new DOMParser().parseFromString(await r.text(),'text/html'),url:r.url}})().catch(e=>{delete pc[u]; throw e;}));
+  return u=>pc[u]||(pc[u]=(async()=>{const r=await fetch(u,{credentials:'include'});return {doc:new DOMParser().parseFromString(await r.text(),'text/html'),url:r.url}})().catch(e=>{delete pc[u]; throw e;}));
+}
+async function run(opts={}){
+  // opts.only: a name, or a Set of names (a team): fill in just those rows (others keep what they showed).
+  const nn=t=>(t||'').replace(/\s+/g,' ').trim().toLowerCase();
+  const want=opts.only instanceof Set?new Set([...opts.only].map(nn)):opts.only?new Set([nn(opts.only)]):null;
+  const skip=name=>!!want&&!want.has(nn(name));
+  let scrolled=false; const mark=r=>{ r.style.background='#fff3b0'; if(opts.scroll!==false&&!scrolled){ r.scrollIntoView({block:'center'}); scrolled=true; } };
+  const schoolCol=hs=>{ const i=hs.findIndex(h=>/^(School|Institution)$/.test(h)); return i; };
+  addCellStyles();
+  const keep=(r,ti,name,school,sessions)=>JR.byRow.set(r,{entry:name,school,table:ti,sessions});
+  const say=m=>{ if(opts.say) opts.say(m); else alert(m); };
+  const P=pageGetter();
   const tid=new URLSearchParams(location.search).get('tourn_id');
   // 1. read the Ballots column of every results table on this page
   const tables=[];
@@ -36,7 +44,7 @@ async function run(opts={}){
     const hs=[...head.cells].map(c=>c.textContent.trim());
     const bi=[...head.cells].findIndex(c=>{const x=c.textContent.trim(); return x==='Ballots'||(x==='Judge ranks'&&!c.classList.contains('judge-ranks'));}); if(bi<0) return;
     let ei=hs.indexOf('Entry'); if(ei<0) ei=1;
-    tables.push({t,bi,ei});
+    tables.push({t,bi,ei,si:schoolCol(hs)});
   });
   // Round results pages are fetched once per page view, so a second click doesn't load them again.
   const cache=(window.__judgeRanksCache=window.__judgeRanksCache||{});
@@ -46,21 +54,22 @@ async function run(opts={}){
     const ets=[...document.querySelectorAll('table')].filter(t=>t.tHead&&t.tHead.rows[0]&&[...t.tHead.rows[0].cells].some(c=>c.textContent.trim()==='Entry'));
     if(!RP.length||!ets.length){ say('No Ballots column or round results pages for this tournament.'); return {note:'none'}; }
     let named=0;
-    for(const t of ets){
-      const hs=[...t.tHead.rows[0].cells].map(c=>c.textContent.trim()); const ei=hs.indexOf('Entry');
+    for(const [ti,t] of ets.entries()){
+      const hs=[...t.tHead.rows[0].cells].map(c=>c.textContent.trim()); const ei=hs.indexOf('Entry'), si=schoolCol(hs);
       if(!t.querySelector('th.judge-ranks')){ const th=document.createElement('th'); th.className='judge-ranks'; th.textContent='Judge ranks'; t.tHead.rows[0].appendChild(th); }
       for(const r of (t.tBodies[0]?[...t.tBodies[0].rows]:[])){
         let c=r.querySelector('td.judge-ranks'); if(!c){ c=document.createElement('td'); c.className='judge-ranks'; r.appendChild(c); }
         c.style.whiteSpace='pre-line'; c.style.minWidth='300px'; c.style.textAlign='left';
-        const rn0=entryText(r.cells[ei]); if(skip(rn0)){ if(!c.dataset.shown) c.textContent=''; } else { c.textContent=roundResultText(RP,rn0); c.dataset.shown='1'; } if(c.textContent) named++;
-        if(opts.only&&!skip(rn0)){ r.style.background='#fff3b0'; if(opts.scroll!==false) r.scrollIntoView({block:'center'}); }
+        const rn0=entryText(r.cells[ei]); if(skip(rn0)){ if(!c.dataset.shown) c.textContent=''; } else { const ss=roundResultSessions(RP,rn0); fillCell(c,ss); keep(r,ti,rn0,si>=0?entryText(r.cells[si]):'',ss); c.dataset.shown='1'; } if(c.textContent) named++;
+        if(opts.only&&!skip(rn0)) mark(r);
       }
     }
     const box=document.getElementById('judge-names-note')||document.createElement('div'); box.id='judge-names-note';
     box.style.cssText='margin:8px 0;padding:8px 10px;background:#fff8e1;border:1px solid #e0c060;font-size:13px;';
-    box.textContent=`Judge ranks: this page has no Ballots column, so the ranks for ${named} people come from the tournament's posted round results pages (${RP.map(p=>p.label).join(', ')}). Reload the page to undo.`;
+    box.textContent=`Judge ranks: this page has no Ballots column, so the ranks for ${named} people come from the tournament's posted round results pages (${RP.map(p=>p.label).join(', ')}). ${legendText()} Reload the page to undo.`;
     ets[0].parentNode.insertBefore(box,ets[0]);
-    return;
+    if(!opts.only) JR.full=true;
+    return {note:'round results'};
   }
   const entries={};
   for(const {t,bi,ei} of tables) for(const r of (t.tBodies[0]?[...t.tBodies[0].rows]:[])){
@@ -70,7 +79,7 @@ async function run(opts={}){
     parseR(raw).forEach(x=>{ if(x.ranks) entries[name][x.round]=x.ranks; });
   }
   // 1b. named judge columns from the tournament's round results pages, when it posts them
-  let RR={names:{},parli:{}}; try{ RR=roundResultNames(RP,entries); }catch(e){}
+  let RR={names:{},parli:{},chamber:{},first:{}}; try{ RR=roundResultNames(RP,entries); }catch(e){}
   // 2. read your own ballots (judge names) from your Tabroom record for this tournament
   let hist=null, note='';
   const jsonOnly=!Object.keys(entries).length;
@@ -121,8 +130,16 @@ async function run(opts={}){
   } else if(!note) note='Could not find your ballots for this tournament, so judge names are left off.';
   if(jsonOnly) note='Judge names come straight from this page.';
   // 4. draw the column
-  const fmtJSON=s=>{const o=JSON.parse(s);return Object.entries(o).map(([sess,v])=>{const J=v.judges||{},R=v.results||{};const js=Object.keys(R).map(id=>({name:cap((J[id]?.name||'Judge').split(',')[0].trim()),rank:R[id].rank,chair:!!J[id]?.chair}));const reg=js.filter(j=>!j.chair).sort((a,b)=>a.name.localeCompare(b.name)),par=js.filter(j=>j.chair);return `Session ${sess}: `+reg.map(j=>`${j.name} ${j.rank}`).join(', ')+` (total ${reg.reduce((a,j)=>a+(+j.rank||0),0)})`+(par.length?`; parli ${par.map(j=>j.name+' '+j.rank).join(', ')}`:'')}).join('\n')};
-  for(const {t,bi,ei} of tables){
+  // Big national pages: JSON with each judge's "Last,F" name, and chair:1 for the parliamentarian.
+  const jsonSessions=s=>{const o=JSON.parse(s);return Object.entries(o).map(([sess,v])=>{const J=v.judges||{},R=v.results||{};
+    const js=Object.keys(R).map(id=>{const full=J[id]?.name||'Judge'; return {name:cap(full.split(',')[0].trim()),first:(full.split(',')[1]||'').trim(),rank:R[id].rank,chair:!!J[id]?.chair};});
+    const reg=js.filter(j=>!j.chair).sort((a,b)=>a.name.localeCompare(b.name)),par=js.filter(j=>j.chair);
+    return {label:'Session '+sess, judges:reg.map(j=>({name:j.name,first:j.first,rank:j.rank})), total:reg.reduce((a,j)=>a+(+j.rank||0),0), extra:par.map(j=>({name:j.name,first:j.first,rank:j.rank}))};});};
+  // First names from your own ballots ("Last, First"), for the paradigm links.
+  const histFirst={}; if(hist) Object.values(hist).forEach(h=>h.judges.forEach(j=>{const [l,f]=j.name.split(','); if(f) histFirst[h.round+'|'+cap(l.trim())]=f.trim();}));
+  // Number the real tables (one per chamber on some pages), not Tabroom's sticky-header copies.
+  const tno=new Map(); let tk=0; tables.forEach(({t})=>{ if(t.tBodies[0]&&t.tBodies[0].rows.length) tno.set(t,tk++); });
+  tables.forEach(({t,bi,ei,si})=>{ const ti=tno.get(t)??0;
     [...t.querySelectorAll('tr')].forEach(r=>{
       const c=r.cells[bi]; if(!c) return;
       c.style.setProperty('display','table-cell','important'); c.style.whiteSpace='pre-line'; c.style.minWidth='300px'; c.style.textAlign='left';
@@ -132,24 +149,26 @@ async function run(opts={}){
       // With one person picked, other rows keep what an earlier click showed, or stay blank.
       if(skip(name)){ if(!c.dataset.shown) c.textContent=''; return; }
       c.dataset.shown='1';
-      if(opts.only){ r.style.background='#fff3b0'; if(opts.scroll!==false) r.scrollIntoView({block:'center'}); }
-      if(raw.startsWith('{')){ try{c.textContent=fmtJSON(raw)}catch(e){} return; }
-      c.textContent=parseR(raw).map(x=>{ if(!x.ranks) return x.raw;
+      if(opts.only) mark(r);
+      const school=si>=0?entryText(r.cells[si]):'';
+      if(raw.startsWith('{')){ try{ const ss=jsonSessions(raw); fillCell(c,ss); keep(r,ti,name,school,ss); }catch(e){} return; }
+      const ss=parseR(raw).map(x=>{ if(!x.ranks) return {raw:x.raw};
         const rn=RR.names[x.round]&&RR.names[x.round][name];
         const nm=slotNames[x.round], inCh=name===me||(members[x.round]&&members[x.round].has(name));
-        const body=rn?labelRow(rn,x.ranks):(nm&&inCh)?labelRow(nm,x.ranks):x.ranks.join(', ');
-        const pl=RR.parli[x.round]&&RR.parli[x.round][name];
-        return `Session ${x.round}: ${body} (total ${x.total})`+(pl?`; parli ${pl}`:''); }).join('\n');
+        const judges=rn?labelParts(rn,x.ranks):(nm&&inCh)?labelParts(nm,x.ranks):x.ranks.map(v=>({rank:v}));
+        judges.forEach(j=>{ if(plainName(j.name)) j.first=RR.first[x.round+'|'+j.name]||histFirst[x.round+'|'+j.name]||''; });
+        return {label:'Session '+x.round, judges, total:x.total, extra:(RR.parli[x.round]&&RR.parli[x.round][name])||[], chamber:RR.chamber[x.round]&&RR.chamber[x.round][name]}; });
+      fillCell(c,ss); keep(r,ti,name,school,ss);
       if(name===me) c.style.fontWeight='bold';
     });
-    // also unhide header copies in sticky header tables
-  }
+  });
   document.querySelectorAll('table').forEach(t=>{const head=t.tHead&&t.tHead.rows[0]; if(!head) return; [...head.cells].forEach(c=>{if(c.textContent.trim()==='Ballots'){c.style.setProperty('display','table-cell','important');c.textContent='Judge ranks';}})});
   const rrS=Object.keys(RR.names);
   if(rrS.length) note=`Judge names for everyone in session${rrS.length>1?'s':''} ${rrS.join(', ')} come from the tournament's posted round results pages.`+(rrS.length&&Object.keys(slotNames).every(s=>rrS.includes(s))?'':' '+note.trim());
   const box=document.getElementById('judge-names-note')||document.createElement('div'); box.id='judge-names-note';
   box.style.cssText='margin:8px 0;padding:8px 10px;background:#fff8e1;border:1px solid #e0c060;font-size:13px;';
-  box.textContent='Judge ranks: '+(note.trim()||'done.')+' Reload the page to undo.';
+  box.textContent='Judge ranks: '+(note.trim()||'done.')+' '+legendText()+' Reload the page to undo.';
   tables[0].t.parentNode.insertBefore(box,tables[0].t);
+  if(!opts.only) JR.full=true;
   return {note};
 }

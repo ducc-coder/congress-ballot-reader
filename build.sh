@@ -5,11 +5,11 @@ cd "$(dirname "$0")"
 { echo '// Congress Ballot Reader for Tabroom. Everything runs in your browser; nothing is sent anywhere.'
   echo '(() => {'
   sed '/^if(typeof module/d' src/core.js
-  cat src/rr.js src/glue.js src/ui.js
+  cat src/rr.js src/view.js src/glue.js src/ui.js
   echo '})();'; } > extension/content.js
 { echo '(async () => {'
   sed '/^if(typeof module/d' src/core.js
-  cat src/rr.js src/glue.js
+  cat src/rr.js src/view.js src/glue.js
   echo 'await run();'
   echo '})();'; } > snippet/judge-ranks-snippet.js
 echo built

@@ -7,7 +7,10 @@ competitor each rank on Tabroom results pages (`/index/tourn/results/event_resul
 - `src/core.js`: decodes the hidden "Ballots" column (`R13|5|(8)` = round 1, ranks 3 and 5, total 8), caps, ties.
 - `src/rr.js`: reads the tournament's "Round results" pages (`round_results.mhtml`), which name each chamber's
   judges in column headers, and matches every competitor's ranks to those judges, row by row.
-- `src/glue.js`: `run({only, say, scroll})` fills the "Judge ranks" column. `entryText()` reads a name without
+- `src/view.js`: draws each cell from session data (`{label, judges:[{name, first, rank, parli}], total, extra}`):
+  rank colors, "split" flags, paradigm links. Also the judge view (`showJudgePanel`), the "Who advanced?" Break
+  column (`breakInfo`, `drawBreak`) and the export (`exportRows`). `JR.byRow` keeps each filled row's data.
+- `src/glue.js`: `run({only, say, scroll})` fills the "Judge ranks" column; `only` is a name or a Set (a team). `entryText()` reads a name without
   the extension's own row button.
 - `src/ui.js`: the bar above the table and the per-row "Judge ranks" buttons.
 - `build.sh`: rebuilds `extension/content.js` and `snippet/judge-ranks-snippet.js` from `src/`. Never edit those
@@ -27,6 +30,11 @@ competitor each rank on Tabroom results pages (`/index/tourn/results/event_resul
 - Rank caps differ (some tournaments give 11 past 10th; some count anything past 8 as 9).
 - Round results page variants: no Name column (names under Code), names with a code prefix ("FC Name"),
   parli columns titled "P – Name".
+- Tabroom's table sorter reads `data-text` on cells, so the extension's own attributes use other names (`data-jr-text`).
+- Paradigm search works as a link: `/index/paradigm.mhtml?search_first=B&search_last=Lynn` (a first initial
+  narrows it; one match opens that judge's paradigm).
+- Some pages put each chamber in its own table (Glenbrooks prelims, with a sticky-header copy `id="...-sticky"`
+  of each); others split by placing, so use the round results chamber when it's known.
 - Tabroom now asks for sign-in because of scrapers, so load only a few pages per click and cache them
   (glue.js keeps every fetched page for the page view).
 
