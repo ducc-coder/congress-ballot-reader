@@ -1,0 +1,40 @@
+# Congress Ballot Reader for Tabroom
+
+Chrome extension (Manifest V3) plus a console snippet that show which judge gave each Congressional Debate
+competitor each rank on Tabroom results pages (`/index/tourn/results/event_results.mhtml`).
+
+## Layout
+- `src/core.js`: decodes the hidden "Ballots" column (`R13|5|(8)` = round 1, ranks 3 and 5, total 8), caps, ties.
+- `src/rr.js`: reads the tournament's "Round results" pages (`round_results.mhtml`), which name each chamber's
+  judges in column headers, and matches every competitor's ranks to those judges, row by row.
+- `src/glue.js`: `run({only, say, scroll})` fills the "Judge ranks" column. `entryText()` reads a name without
+  the extension's own row button.
+- `src/ui.js`: the bar above the table and the per-row "Judge ranks" buttons.
+- `build.sh`: rebuilds `extension/content.js` and `snippet/judge-ranks-snippet.js` from `src/`. Never edit those
+  two files by hand; edit `src/` and run `sh build.sh`.
+
+## Working on it
+- After a change: `sh build.sh`, `node --check extension/content.js`, then reload the extension in
+  chrome://extensions (Load unpacked points at the `extension/` folder) and refresh the Tabroom page.
+- Bump `version` in `extension/manifest.json` for each change that ships.
+- Tabroom's CSS restyles buttons and inputs. Anything added to the page needs its own scoped styles
+  (see the style block in `ui.js`).
+
+## What we learned about Tabroom (keep these in mind)
+- The Ballots column has two formats: the R-string above, and JSON with judge names on big national pages.
+- Some tournaments count the parliamentarian's rank inside the Ballots numbers, some list it separately.
+- Slot order in the Ballots string usually follows judge ID but not always, so match each row on its own.
+- Rank caps differ (some tournaments give 11 past 10th; some count anything past 8 as 9).
+- Round results page variants: no Name column (names under Code), names with a code prefix ("FC Name"),
+  parli columns titled "P – Name".
+- Tabroom now asks for sign-in because of scrapers, so load only a few pages per click and cache them
+  (glue.js keeps every fetched page for the page view).
+
+## Checks done
+On the TOC 2026 and Glenbrooks 2026 results pages, where Tabroom lists judge names itself, the round-results
+matching named the same judge for every rank in all 1,208 sessions.
+
+## Still open
+- Chrome Web Store: needs a 1280x800 screenshot; listing text is in `store/STORE_LISTING.md`. Publishing is
+  done by the owner on their own developer account.
+- No license chosen yet.
