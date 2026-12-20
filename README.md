@@ -18,6 +18,9 @@ This extension adds a bar above the results table:
   tournament's own first tiebreaker (for example RkPm).
 - **Copy for Sheets / Download CSV:** every judge's rank, one per line (entry, school, session, judge, rank, role,
   session total, split), ready for Google Sheets or Excel.
+- **Whole tournament on elimination pages:** Semi and Final Chamber Results pages list only that round's ballots.
+  When the tournament posts round results pages, each row also gets that person's earlier sessions (prelims, then
+  each elim up to this one), so a finalist's row shows their whole tournament.
 - **Round results pages:** some tournaments (MSDL States, for one) post Congress results only as "Round results"
   pages, one session at a time. There the extension offers "Show every session in one table": everyone across
   every posted session, with their judges and ranks, sorted by average rank, and the usual bar on top.

@@ -618,6 +618,22 @@ async function run(opts={}){
     const js=Object.keys(R).map(id=>{const full=J[id]?.name||'Judge'; return {name:cap(full.split(',')[0].trim()),first:(full.split(',')[1]||'').trim(),rank:R[id].rank,chair:!!J[id]?.chair};});
     const reg=js.filter(j=>!j.chair).sort((a,b)=>a.name.localeCompare(b.name)),par=js.filter(j=>j.chair);
     return {label:'Session '+sess, judges:reg.map(j=>({name:j.name,first:j.first,rank:j.rank})), total:reg.reduce((a,j)=>a+(+j.rank||0),0), extra:par.map(j=>({name:j.name,first:j.first,rank:j.rank}))};});};
+  // Elimination pages (Semi, Final Chamber Results) list only that round in the Ballots column. When the tournament
+  // posts round results pages, add each person's earlier sessions from them (prelims, then each elim up to this one),
+  // so a finalist's row shows the whole tournament. A JSON session is matched to its round results page by its ranks.
+  const pageLv=levelOf(resultLabel()); let combined=0;
+  const rpLv=l=>Math.max(0,levelOf(l));
+  const withEarlier=(ss,name)=>{
+    if(pageLv<1||!RP.length) return ss;
+    const sig=x=>[...x.judges,...(x.extra||[])].map(j=>j.rank).sort((a,b)=>a-b).join(',');
+    const left=[...ss], out=[];
+    roundResultSessions(RP.filter(pg=>rpLv(pg.label)<=pageLv),name).forEach(rs=>{
+      const i=left.findIndex(x=>sig(x)===sig(rs));
+      if(i>=0){ const x=left.splice(i,1)[0]; out.push({...x,label:rs.label,chamber:rs.chamber}); } else out.push(rs);
+    });
+    if(out.length>ss.length) combined++;
+    return out.concat(left);
+  };
   // First names from your own ballots ("Last, First"), for the paradigm links.
   const histFirst={}; if(hist) Object.values(hist).forEach(h=>h.judges.forEach(j=>{const [l,f]=j.name.split(','); if(f) histFirst[h.round+'|'+cap(l.trim())]=f.trim();}));
   // Number the real tables (one per chamber on some pages), not Tabroom's sticky-header copies.
@@ -634,7 +650,7 @@ async function run(opts={}){
       c.dataset.shown='1';
       if(opts.only) mark(r);
       const school=si>=0?entryText(r.cells[si]):'';
-      if(raw.startsWith('{')){ try{ const ss=jsonSessions(raw); fillCell(c,ss); keep(r,ti,name,school,ss); }catch(e){} return; }
+      if(raw.startsWith('{')){ try{ const ss=withEarlier(jsonSessions(raw),name); fillCell(c,ss); keep(r,ti,name,school,ss); }catch(e){} return; }
       const ss=parseR(raw).map(x=>{ if(!x.ranks) return {raw:x.raw};
         const rn=RR.names[x.round]&&RR.names[x.round][name];
         const nm=slotNames[x.round], inCh=name===me||(members[x.round]&&members[x.round].has(name));
@@ -652,6 +668,7 @@ async function run(opts={}){
     });
   });
   document.querySelectorAll('table').forEach(t=>{const head=t.tHead&&t.tHead.rows[0]; if(!head) return; [...head.cells].forEach(c=>{if(c.textContent.trim()==='Ballots'){c.style.setProperty('display','table-cell','important');c.textContent='Judge ranks';}})});
+  if(combined) note=`Each row also shows the earlier sessions (${RP.filter(pg=>rpLv(pg.label)<pageLv).map(p=>p.label).join(', ')}), from the tournament's posted round results pages. `+note;
   const rrS=Object.keys(RR.names);
   if(rrS.length) note=`Judge names for everyone in session${rrS.length>1?'s':''} ${rrS.join(', ')} come from the tournament's posted round results pages.`+(rrS.length&&Object.keys(slotNames).every(s=>rrS.includes(s))?'':' '+note.trim());
   // With everyone filled in, Tabroom's own rank columns only repeat the Judge ranks column, so hide them.
