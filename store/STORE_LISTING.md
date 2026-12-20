@@ -21,7 +21,7 @@ Congress Ballot Reader adds a bar above the results table:
 - Show for everyone: adds a "Judge ranks" column, for example "Session 3: Meng 5, Liubovich 5, Fusfeld 14 (total 24)".
 - One person: type a competitor's name, or click the small "Judge ranks" button next to any name, to fill in and highlight just that row.
 - A team: pick a school to fill in and highlight everyone from it.
-- Ranks are colored from green (1) to red (9 or worse), sessions where the judges were far apart are marked "split",
+- Ranks are colored from green (1) to red (9 or worse), sessions where the judges were far apart get a red session label,
   and every judge's name links to their Tabroom paradigm.
 - By judge: see the order one judge ranked their chamber in, and how closely each judge agreed with the others.
 - Who advanced?: marks who made the next round, and how far everyone else was from the break in their chamber.

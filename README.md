@@ -5,7 +5,7 @@ This extension adds a bar above the results table:
 
 - **Show for everyone:** fills in a "Judge ranks" column, e.g. "Session 3: Meng 5, Liubovich 5, Fusfeld 14 (total 24)".
   Each rank is colored from green (1) to red (9 or worse), a session where the judges were 5 or more ranks apart is
-  marked "split", and each judge's name links to their paradigm on Tabroom.
+  marked by a red session label ("S2"), and each judge's name links to their paradigm on Tabroom.
 - **One person:** type a competitor's name to show only their row, highlighted.
 - **A team:** pick a school to fill in and highlight everyone from it.
 - **Judge ranks button on every row:** click it next to any name to fill in just that person. Earlier rows stay filled in.

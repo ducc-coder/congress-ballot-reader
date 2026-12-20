@@ -130,7 +130,7 @@ async function run(opts={}){
         const r=findChamber(entries,me,ss);
         if(!r||r.error){ note+=` Couldn't tell who else was in ${g||'your chamber'}, probably because this page doesn't list everyone, so only your own row gets judge names.`; continue; }
         const set=new Set(r.sure); ss.forEach(s=>members[s]=set);
-        note+=` ${g||'Your chamber'}: judge names shown for the ${set.size} people who must have been in it.`+(r.solutions>1?` ${r.maybe.length} more might have been, so they get numbers only.`:'')+(r.unplaceable.length?` People with no rank better than 11 can't be placed from ranks alone, so they get numbers only.`:'');
+        note+=` ${g||'Your chamber'}: judge names shown for the ${set.size} people who must have been in it.`+(r.solutions>1?` ${r.maybe.length} more might have been, so they get numbers only.`:'')+(r.unplaceable.length?` ${r.unplaceable.length} ${r.unplaceable.length>1?'people weren\u2019t':'person wasn\u2019t'} in any judge\u2019s top 10, which leaves no way to tell which chamber they were in, so their ranks show without judge names.`:'');
       }
     } else note+=' Could not find your row on this page, so judge names are left off.';
   } else if(!note) note='Could not find your ballots for this tournament, so judge names are left off.';

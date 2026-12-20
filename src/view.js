@@ -42,8 +42,9 @@ function fillCell(c, sessions){
     const l=document.createElement('span'); l.className='jr-sl'; l.textContent=shortLabel(s.label); l.title=s.label+(s.total!=null?`, total ${s.total}`:''); line.appendChild(l);
     s.judges.forEach(j=>line.appendChild(pill(j,false)));
     (s.extra||[]).forEach(j=>line.appendChild(pill(j,true)));
+    // A split marks the session label itself, so it never wraps onto a line of its own.
     const sp=splitInfo(s);
-    if(sp){ const b=document.createElement('span'); b.className='jr-split'; b.textContent='split'; b.title=`Judges disagreed: ranks from ${sp.lo} to ${sp.hi}`; line.appendChild(b); }
+    if(sp){ l.classList.add('jr-sl-split'); l.title+=` \u00b7 split: judges ranked from ${sp.lo} to ${sp.hi}`; }
     c.appendChild(line);
   }
 }
@@ -65,7 +66,7 @@ function addCellStyles(){
     '.jr-p{display:inline-block;padding:0 3px;border-radius:3px;background:#e7e1f6;color:#4b3a80;font-size:10px;font-weight:700;line-height:1.5;}',
     'a.jr-judge{color:#1b365d;text-decoration:none;border-bottom:1px dotted #8a9bb0;}',
     'a.jr-judge:hover{border-bottom-style:solid;}',
-    '.jr-split{display:inline-block;padding:0 6px;border-radius:8px;background:#8b2323;color:#fff;font-size:10.5px;font-weight:700;line-height:1.6;}',
+    '.jr-sl.jr-sl-split{min-width:0;padding:0 6px;border-radius:8px;background:#8b2323;color:#fff;text-align:center;line-height:1.6;cursor:help;}',
     '.jr-hide{display:none !important;}',
     'td.jr-break{white-space:nowrap;text-align:left;font-size:12px;}',
     'td .jr-adv{display:inline-block;padding:1px 6px;border-radius:8px;background:#d6f0d6;color:#1d5a1d;font-weight:600;}',
@@ -105,9 +106,9 @@ function showNote(before,text){
   const msg=document.createElement('div'); msg.textContent=text+' Reload the page to undo.'; box.appendChild(msg);
   const lg=document.createElement('div'); lg.className='jr-legend';
   lg.append('Ranks:'); [1,3,5,7].forEach(r=>lg.append(chip(r))); lg.append(chip('9+'));
-  const sp=document.createElement('span'); sp.className='jr-split'; sp.textContent='split';
+  const sp=document.createElement('span'); sp.className='jr-sl jr-sl-split'; sp.textContent='S1';
   const pm=document.createElement('span'); pm.className='jr-p'; pm.textContent='P';
-  lg.append('\u00b7',sp,'judges 5+ ranks apart \u00b7',pm,'parliamentarian (dashed: not counted) \u00b7 names open paradigms');
+  lg.append('\u00b7',sp,'session where judges were 5+ ranks apart \u00b7',pm,'parliamentarian');
   const hasRaw=[...document.querySelectorAll('table')].some(t=>t.tHead&&t.tHead.rows[0]&&rawColumns(headTexts(t)).length);
   if(hasRaw){ const b=document.createElement('button'); b.type='button'; b.className='jr-mini';
     const label=()=>{ b.textContent=JR.compact===false?'Hide extra Tabroom columns':'Show all Tabroom columns'; };
