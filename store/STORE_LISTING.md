@@ -25,6 +25,9 @@ Congress Ballot Reader adds a bar above the results table:
   and every judge's name links to their Tabroom paradigm.
 - By judge: see the order one judge ranked their chamber in, and how closely each judge agreed with the others.
 - Who advanced?: marks who made the next round, and how far everyone else was from the break in their chamber.
+- Round results pages: puts every session of a tournament into one table when it posts results only that way.
+- My season: your judges and ranks across every tournament you open, and judges you've had before.
+- Judge records: each judge's agreement with other judges and parliamentarian sessions, across tournaments you've opened.
 - Copy for Sheets / Download CSV: every judge's rank, one per line, for Google Sheets or Excel.
 
 How it names the judges:
@@ -39,8 +42,9 @@ matched all 1,208 sessions.
 
 Useful for debaters reading their ballots after a tournament, and for coaches looking at how judges ranked a chamber.
 
-Privacy: it runs only on Tabroom results pages and only when you press a button. It reads tabroom.com pages with
-your own sign-in and sends nothing anywhere else. It collects no data. Copies and CSV files stay on your computer.
+Privacy: it runs only on Tabroom results pages. It reads tabroom.com pages with your own sign-in and sends nothing
+anywhere else. "My season" is saved only in your browser's extension storage and never leaves your computer; you can
+delete it from the panel at any time. Copies and CSV files stay on your computer.
 
 Not affiliated with Tabroom or the National Speech & Debate Association.
 
@@ -48,12 +52,14 @@ Not affiliated with Tabroom or the National Speech & Debate Association.
 Shows the judge-by-judge ranks behind Congressional Debate results on Tabroom results pages.
 
 ## Permission justification
-No extra permissions. The content script runs only on
-https://www.tabroom.com/index/tourn/results/event_results.mhtml* and reads other tabroom.com result pages
+storage: saves "My season" (results of people the user chooses to track, and judge statistics from pages they
+open) in chrome.storage.local on the user's own computer. Nothing is uploaded. The content script runs only on
+https://www.tabroom.com/index/tourn/results/event_results.mhtml* and
+https://www.tabroom.com/index/tourn/results/round_results.mhtml*, and reads other tabroom.com result pages
 from the same site.
 
 ## Data use answers
-- Collects user data: No.
+- Collects user data: No. Season data is stored only locally in chrome.storage.local and is never transmitted.
 - Sells or transfers data: No.
 
 ## Images still needed

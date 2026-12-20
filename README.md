@@ -18,6 +18,16 @@ This extension adds a bar above the results table:
   tournament's own first tiebreaker (for example RkPm).
 - **Copy for Sheets / Download CSV:** every judge's rank, one per line (entry, school, session, judge, rank, role,
   session total, split), ready for Google Sheets or Excel.
+- **Round results pages:** some tournaments (MSDL States, for one) post Congress results only as "Round results"
+  pages, one session at a time. There the extension offers "Show every session in one table": everyone across
+  every posted session, with their judges and ranks, sorted by average rank, and the usual bar on top.
+- **My season:** your results across every tournament you open, saved in this browser. You're tracked
+  automatically, and you can add teammates. Each tournament shows your judges, ranks and average rank. On a results
+  page, a ↺ next to a judge means you've had them before (hover it for the earlier ranks). Tracked people are
+  filled in without a click when you open a results page they're on (you can turn that off).
+- **Judges across tournaments:** each time you use "Show for everyone", every judge's numbers on that page are
+  saved: people ranked, agreement with the rest of the chamber, and whether they were the parliamentarian.
+  "By judge" and "My season" show each judge's record across all the tournaments you've opened.
 
 ## Where the judge names come from
 1. The tournament's "Round results" pages, when posted. They name each chamber's judges, and the extension matches
@@ -35,19 +45,22 @@ The parliamentarian is marked "(parli)" when the tournament counts their rank, o
 4. Open any Congress results page on Tabroom and use the bar above the table.
 
 ## Privacy
-Runs only on Tabroom results pages, only when you press a button. It reads pages from tabroom.com with your own
-sign-in and sends nothing anywhere else. It loads at most a few pages per click.
+Runs only on Tabroom results pages. It reads pages from tabroom.com with your own sign-in and sends nothing
+anywhere else. It loads at most a few pages per click, or when you open a results page a tracked person is on.
+"My season" is saved in the extension's own storage in your browser (the `storage` permission), never uploaded.
+"Delete saved data" in that panel removes all of it, and so does removing the extension.
 
 Not affiliated with Tabroom or the National Speech & Debate Association.
 
 ## Console snippet (no install)
 `snippet/judge-ranks-snippet.js` does what "Show for everyone" does, without installing anything: open a Congress
 results page, open the browser console, paste the file's contents and press Enter. The other buttons (team, by
-judge, who advanced, export) are in the extension only.
+judge, who advanced, export, my season) are in the extension only.
 
 ## Repository layout
 - `src/`: the source. `core.js` decodes the Ballots column, `rr.js` reads round results pages, `view.js` draws
-  the cells and the judge view, break column and export, `glue.js` fills the table, `ui.js` draws the button bar.
+  the cells and the judge view, break column and export, `glue.js` fills the table,
+  `season.js` keeps the season and judge history (extension only), `ui.js` draws the button bar.
 - `extension/`: the Chrome extension (Manifest V3). `content.js` is built from `src/`.
 - `snippet/`: the console version, also built from `src/`.
 - `store/`: text for the Chrome Web Store listing.

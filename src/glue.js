@@ -59,7 +59,7 @@ async function run(opts={}){
       if(!t.querySelector('th.judge-ranks')){ const th=document.createElement('th'); th.className='judge-ranks'; th.textContent='Judge ranks'; t.tHead.rows[0].appendChild(th); }
       for(const r of (t.tBodies[0]?[...t.tBodies[0].rows]:[])){
         let c=r.querySelector('td.judge-ranks'); if(!c){ c=document.createElement('td'); c.className='judge-ranks'; r.appendChild(c); }
-        c.style.whiteSpace='normal'; c.style.minWidth='220px'; c.style.textAlign='left';
+        c.style.whiteSpace='normal'; c.style.minWidth='220px'; c.style.width='100%'; c.style.textAlign='left';
         const rn0=entryText(r.cells[ei]); if(skip(rn0)){ if(!c.dataset.shown) c.textContent=''; } else { const ss=roundResultSessions(RP,rn0); fillCell(c,ss); keep(r,ti,rn0,si>=0?entryText(r.cells[si]):'',ss); c.dataset.shown='1'; } if(c.textContent) named++;
         if(opts.only&&!skip(rn0)) mark(r);
       }
@@ -104,6 +104,7 @@ async function run(opts={}){
     const key=a=>a.slice().sort((x,y)=>x-y).join(',');
     me=Object.keys(entries).find(n=>Object.values(hist).every(h=>{const mine=h.judges.filter(j=>j.rank!=null).map(j=>j.rank); return !mine.length||entries[n][h.round]&&key(entries[n][h.round])===key(mine);}));
     if(me){
+      JR.me=me;
       slotNames=nameSlots(entries[me],hist);
       // Your ballots never say who presided. A judge listed with no rank, in a session where the Ballots column
       // has one rank fewer than judges listed, is the parliamentarian whose rank isn't counted. The same person
@@ -148,7 +149,7 @@ async function run(opts={}){
   tables.forEach(({t,bi,ei,si})=>{ const ti=tno.get(t)??0;
     [...t.querySelectorAll('tr')].forEach(r=>{
       const c=r.cells[bi]; if(!c) return;
-      c.style.setProperty('display','table-cell','important'); c.style.whiteSpace='normal'; c.style.minWidth='220px'; c.style.textAlign='left';
+      c.style.setProperty('display','table-cell','important'); c.style.whiteSpace='normal'; c.style.minWidth='220px'; c.style.width='100%'; c.style.textAlign='left';
       if(r.parentNode.tagName==='THEAD'){ c.textContent='Judge ranks'; return; }
       const raw=c.dataset.raw||c.textContent.trim(); c.dataset.raw=raw;
       const name=entryText(r.cells[ei]);

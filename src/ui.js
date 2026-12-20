@@ -1,16 +1,6 @@
 // ---- toolbar shown above Tabroom results tables ----
-(function(){
-  const isResults=[...document.querySelectorAll('table')].some(t=>t.tHead&&t.tHead.rows[0]&&[...t.tHead.rows[0].cells].some(c=>/^(Ballots|Entry)$/.test(c.textContent.trim())));
-  if(!isResults||document.getElementById('judge-ranks-bar')) return;
-  const first=[...document.querySelectorAll('table')].find(t=>t.tHead&&t.tHead.rows[0]);
-  // Every name on the page, and each school's names, read from the Entry and School columns.
-  const people=[]; document.querySelectorAll('table').forEach(t=>{const h=t.tHead&&t.tHead.rows[0]; if(!h||/-sticky$/.test(t.id)) return; const hs=[...h.cells].map(c=>c.textContent.trim());
-    const i=hs.indexOf('Entry'), si=hs.findIndex(x=>/^(School|Institution)$/.test(x)); if(i<0) return;
-    [...(t.tBodies[0]?.rows||[])].forEach(r=>{const n=entryText(r.cells[i]); if(n) people.push({name:n,school:si>=0?entryText(r.cells[si]):''});});});
-  const names=[...new Set(people.map(p=>p.name))].sort();
-  const schools=[...new Set(people.map(p=>p.school).filter(Boolean))].sort();
-  const bar=document.createElement('div'); bar.id='judge-ranks-bar';
-  // Tabroom's own CSS restyles buttons and inputs, so reset everything inside the bar and style it here.
+// Tabroom's own CSS restyles buttons and inputs, so everything inside the bar and its panels is reset and styled here.
+function addBarStyles(){
   if(!document.getElementById('judge-ranks-style')){
     const st=document.createElement('style'); st.id='judge-ranks-style';
     st.textContent=[
@@ -39,11 +29,40 @@
       '#judge-ranks-panel .jr-pnote{margin-top:6px;color:#555;font-size:12px;}',
       '#judge-ranks-panel .jr-psub{margin:10px 0 4px;color:#333;font-size:12.5px;}',
       '#judge-ranks-panel tr.jr-sel td{background:#fff3c4;font-weight:600;}',
+      '#judge-ranks-panel .jr-tracked{margin-top:10px;gap:6px;}',
+      '#judge-ranks-panel .jr-chip{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 10px;border:1px solid #b9c7d6;border-radius:12px;background:#fff;}',
+      '#judge-ranks-panel .jr-x{padding:0 6px;border:0;background:none;color:#7a1f1f;font-weight:700;cursor:pointer;}',
+      '#judge-ranks-panel input{width:220px;padding:5px 8px;border:1px solid #9aaabb;border-radius:4px;background:#fff;color:#222;}',
+      '#judge-ranks-panel input[type=checkbox]{width:auto;margin-right:6px;vertical-align:middle;}',
+      '#judge-ranks-panel .jr-auto{display:block;margin-top:8px;font-size:13px;}',
+      '#judge-ranks-panel .jr-foot{margin-top:12px;}',
       'table td button.jr-row.jr-row{all:revert;display:inline-block;margin:0 0 0 8px;padding:1px 7px;border:1px solid #9aaabb;border-radius:10px;background:#fff;color:#1b365d;font:600 11px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;white-space:nowrap;cursor:pointer;vertical-align:middle;width:auto;height:auto;text-transform:none;}',
-      'table td button.jr-row.jr-row:hover{background:#e8eef5;}'
+      'table td button.jr-row.jr-row:hover{background:#e8eef5;}',
+      // The all-sessions table built on round results pages, styled like Tabroom's results tables.
+      // Tabroom makes every table fixed-layout (equal columns); this one sizes columns to their content.
+      '#judge-ranks-combined{width:100%;table-layout:auto !important;margin:4px 0 18px;border-collapse:collapse;font-size:14px;}',
+      '#judge-ranks-combined tbody tr{background:#fff;}',
+      '#judge-ranks-combined th{padding:8px;border-bottom:2px solid #f0a830;background:#fbebcc;text-align:left;font-weight:600;}',
+      '#judge-ranks-combined td{padding:8px;border-bottom:1px solid #e4e4e4;vertical-align:middle;}',
+      '#judge-ranks-combined tbody tr:nth-child(even){background:#f6f6f6;}',
+      '#judge-ranks-combined td:first-child,#judge-ranks-combined th:first-child{text-align:right;white-space:nowrap;}',
+      '.jr-combined-head{margin:14px 0 4px;font:600 14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:#1b365d;}'
     ].join('\n');
     document.head.appendChild(st);
   }
+}
+function initBar(){
+  const isResults=[...document.querySelectorAll('table')].some(t=>t.tHead&&t.tHead.rows[0]&&[...t.tHead.rows[0].cells].some(c=>/^(Ballots|Entry)$/.test(c.textContent.trim())));
+  if(!isResults||document.getElementById('judge-ranks-bar')) return;
+  const first=[...document.querySelectorAll('table')].find(t=>t.tHead&&t.tHead.rows[0]);
+  // Every name on the page, and each school's names, read from the Entry and School columns.
+  const people=[]; document.querySelectorAll('table').forEach(t=>{const h=t.tHead&&t.tHead.rows[0]; if(!h||/-sticky$/.test(t.id)) return; const hs=[...h.cells].map(c=>c.textContent.trim());
+    const i=hs.indexOf('Entry'), si=hs.findIndex(x=>/^(School|Institution)$/.test(x)); if(i<0) return;
+    [...(t.tBodies[0]?.rows||[])].forEach(r=>{const n=entryText(r.cells[i]); if(n) people.push({name:n,school:si>=0?entryText(r.cells[si]):''});});});
+  const names=[...new Set(people.map(p=>p.name))].sort();
+  const schools=[...new Set(people.map(p=>p.school).filter(Boolean))].sort();
+  addBarStyles();
+  const bar=document.createElement('div'); bar.id='judge-ranks-bar';
   bar.innerHTML='<span class="jr-label">Judge ranks:</span><button type="button" class="jr-btn" data-a="all">Show for everyone</button>'
     +'<span class="jr-or">or one person:</span><input list="judge-ranks-names" placeholder="Type a name"><button type="button" class="jr-btn jr-light" data-a="one">Show</button>'
     +(schools.length?'<span class="jr-or">or a team:</span><select data-r="team"><option value="">Pick a school</option></select><button type="button" class="jr-btn jr-light" data-a="team">Show team</button>':'')
@@ -53,20 +72,23 @@
     +(breakCheck().error?'':'<button type="button" class="jr-btn jr-light" data-a="break" title="Mark who advanced to the next round, and how far everyone else was from the break">Who advanced?</button>')
     +'<button type="button" class="jr-btn jr-light" data-a="copy" title="Copy every judge\u2019s rank, one per line, to paste into Google Sheets or Excel">Copy for Sheets</button>'
     +'<button type="button" class="jr-btn jr-light" data-a="csv" title="Download every judge\u2019s rank as a CSV file">Download CSV</button>'
+    +'<button type="button" class="jr-btn jr-light" data-a="season" title="Your results across tournaments, and every judge\u2019s record, saved in this browser only">My season</button>'
     +'<span id="judge-ranks-status" class="jr-status"></span><datalist id="judge-ranks-names"></datalist>';
   const dl=bar.querySelector('datalist'); names.forEach(n=>{const o=document.createElement('option'); o.value=n; dl.appendChild(o);});
   const ts=bar.querySelector('[data-r="team"]'); if(ts) schools.forEach(s=>{const o=document.createElement('option'); o.value=s; o.textContent=s+' ('+people.filter(p=>p.school===s).length+')'; ts.appendChild(o);});
   first.parentNode.insertBefore(bar,first);
   const status=bar.querySelector('#judge-ranks-status');
   bar.querySelector('input').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();bar.querySelector('[data-a="one"]').click();}});
-  let busy=false;
-  // Runs one task at a time and reports in the status line.
-  const task=async(start,fn)=>{
-    if(busy){ status.textContent='Still loading, one moment…'; return; }
-    busy=true; status.textContent=start;
-    try{ const m=await fn(); status.textContent=m||(status.textContent===start?'Done.':status.textContent); }
+  // Runs one task at a time and reports in the status line. A click made while another task is loading
+  // (such as the automatic fill when the page opens) waits its turn instead of being dropped.
+  let queue=Promise.resolve();
+  const task=(start,fn)=>(queue=queue.then(()=>runTask(start,fn)));
+  const runTask=async(start,fn)=>{
+    status.textContent=start;
+    try{ const m=await fn(); status.textContent=m||(status.textContent===start?'Done.':status.textContent);
+      // Save tracked people and judges to the season (season.js), and say so.
+      try{ const x=await seasonAfter(); if(x) status.textContent+=' '+x; }catch(e){} }
     catch(err){ status.textContent='Something went wrong: '+err.message; }
-    busy=false;
   };
   const say=m=>{status.textContent=m;};
   const go=(only,scroll)=>task(only?'Loading '+(only instanceof Set?'the team':only)+'…':'Loading…',async()=>{
@@ -90,6 +112,7 @@
       if(rows.length<2) return 'Nothing to copy yet.';
       if(await copyText(toTSV(rows))) return `Copied ${rows.length-1} ranks. Paste into Google Sheets or Excel.`;
       return `Your browser blocked copying, so I downloaded ${downloadCSV(rows)} instead.`; });
+    if(a==='season') return task('Opening your season\u2026',async()=>{ await showSeasonPanel(bar); return ' '; });
     if(a==='csv') return task('Loading…',async()=>{ await ensureAll(); const rows=exportRows(); if(rows.length<2) return 'Nothing to export yet.'; return `Downloaded ${downloadCSV(rows)} (${rows.length-1} ranks).`; });
   });
   // A small button next to every name shows that one person's judge ranks.
@@ -103,4 +126,40 @@
       c.appendChild(b);
     });
   });
-})();
+  // Tracked people on this page are filled in (and saved) without a click.
+  seasonAutoFill().then(here=>{ if(here) go(here,false); }).catch(()=>{});
+}
+// Round results pages (one session, chamber by chamber) get one button: build a table of everyone across every
+// session posted, then the usual bar on it. MSDL States posts its Congress results only this way.
+function roundsInit(){
+  if(document.getElementById('judge-ranks-bar')) return;
+  const t0=[...document.querySelectorAll('table')].find(t=>!/-sticky$/.test(t.id)&&/Institution/.test(t.rows[0]?.textContent||'')&&/\b[SP]\d*\s*[\u2013-]/.test(t.rows[0]?.textContent||''));
+  if(!t0) return;
+  addBarStyles();
+  const bar=document.createElement('div'); bar.id='judge-ranks-bar';
+  bar.innerHTML='<span class="jr-label">Judge ranks:</span><button type="button" class="jr-btn" data-a="combine">Show every session in one table</button><span id="judge-ranks-status" class="jr-status">One row per person, with every judge\u2019s rank from every session this tournament posted.</span>';
+  t0.parentNode.insertBefore(bar,t0);
+  const status=bar.querySelector('#judge-ranks-status');
+  bar.querySelector('[data-a="combine"]').addEventListener('click',async e=>{
+    e.target.disabled=true; status.textContent='Loading the round results pages\u2026';
+    try{
+      const tid=new URLSearchParams(location.search).get('tourn_id');
+      const cache=(window.__judgeRanksCache=window.__judgeRanksCache||{});
+      const RP=cache['rp'+tid]||(cache['rp'+tid]=await fetchRoundResults(pageGetter(),tid));
+      const people=new Map();
+      RP.forEach(pg=>pg.chambers.forEach(ch=>ch.rows.forEach(r=>{ if(!r.name) return; const k=r.name.toLowerCase();
+        const p=people.get(k)||{name:r.name,school:r.school,ranks:[]}; ch.cols.forEach((c,i)=>{ if(!c.parli&&r.ranks[i]!=null) p.ranks.push(r.ranks[i]); }); people.set(k,p); })));
+      if(!people.size){ status.textContent='Couldn\u2019t read anyone from the round results pages.'; e.target.disabled=false; return; }
+      const avg=p=>p.ranks.length?p.ranks.reduce((a,b)=>a+b,0)/p.ranks.length:99;
+      const list=[...people.values()].sort((a,b)=>avg(a)-avg(b)||a.name.localeCompare(b.name));
+      const t=document.createElement('table'); t.id='judge-ranks-combined';
+      t.innerHTML='<thead><tr><th title="Average of every judge\u2019s rank (parliamentarians not counted), across every session posted">Avg. rank</th><th>Entry</th><th>School</th></tr></thead><tbody></tbody>';
+      list.forEach(p=>{ const r=document.createElement('tr'); [avg(p)===99?'':avg(p).toFixed(1),p.name,p.school].forEach(v=>{ const c=document.createElement('td'); c.textContent=v; r.appendChild(c); }); t.tBodies[0].appendChild(r); });
+      const h=document.createElement('div'); h.className='jr-combined-head'; h.textContent=`Everyone across ${RP.map(p=>p.label).join(', ')} (${list.length} people), by average rank. Tabroom\u2019s own table for this session is below.`;
+      bar.replaceWith(h); h.after(t);
+      initBar();
+      document.querySelector('#judge-ranks-bar [data-a="all"]').click();
+    }catch(err){ status.textContent='Something went wrong: '+err.message; e.target.disabled=false; }
+  });
+}
+if(/round_results\.mhtml/.test(location.pathname)) roundsInit(); else initBar();

@@ -12,7 +12,13 @@ competitor each rank on Tabroom results pages (`/index/tourn/results/event_resul
   column (`breakInfo`, `drawBreak`) and the export (`exportRows`). `JR.byRow` keeps each filled row's data.
 - `src/glue.js`: `run({only, say, scroll})` fills the "Judge ranks" column; `only` is a name or a Set (a team). `entryText()` reads a name without
   the extension's own row button.
-- `src/ui.js`: the bar above the table and the per-row "Judge ranks" buttons.
+- `src/season.js` (extension only, not in the snippet): "My season". Saves tracked people's sessions and every judge's
+  per-session numbers to `chrome.storage.local` (`seasonSave`, run after every bar action), marks judges a tracked
+  person had before (↺), the season panel, and the judge history line in "By judge" (`JR.judgeExtra`). The signed-in
+  competitor (`JR.me`, from glue.js) is tracked automatically unless they untrack themselves.
+- `src/ui.js`: the bar above the table and the per-row "Judge ranks" buttons (`initBar`). On round results pages
+  (`round_results.mhtml`, also in the manifest) `roundsInit` offers "Show every session in one table": it builds a
+  table with an Entry column from every posted session, then runs `initBar` on it, so run()'s no-Ballots path fills it.
 - `build.sh`: rebuilds `extension/content.js` and `snippet/judge-ranks-snippet.js` from `src/`. Never edit those
   two files by hand; edit `src/` and run `sh build.sh`.
 
@@ -20,6 +26,8 @@ competitor each rank on Tabroom results pages (`/index/tourn/results/event_resul
 - After a change: `sh build.sh`, `node --check extension/content.js`, then reload the extension in
   chrome://extensions (Load unpacked points at the `extension/` folder) and refresh the Tabroom page.
 - Bump `version` in `extension/manifest.json` for each change that ships.
+- Testing by injecting `extension/content.js` into a Tabroom page runs it outside the extension, so give it a stand-in
+  `chrome.storage.local` (get/set/remove) first, or season.js has nowhere to save.
 - Tabroom's CSS restyles buttons and inputs. Anything added to the page needs its own scoped styles
   (see the style block in `ui.js`).
 
