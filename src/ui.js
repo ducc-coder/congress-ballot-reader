@@ -36,8 +36,20 @@ function addBarStyles(){
       '#judge-ranks-panel input[type=checkbox]{width:auto;margin-right:6px;vertical-align:middle;}',
       '#judge-ranks-panel .jr-auto{display:block;margin-top:8px;font-size:13px;}',
       '#judge-ranks-panel .jr-foot{margin-top:12px;}',
-      'table td button.jr-row.jr-row{all:revert;display:inline-block;margin:0 0 0 8px;padding:1px 7px;border:1px solid #9aaabb;border-radius:10px;background:#fff;color:#1b365d;font:600 11px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;white-space:nowrap;cursor:pointer;vertical-align:middle;width:auto;height:auto;text-transform:none;}',
+      'table td button.jr-row.jr-row{all:revert;display:inline-block;margin:0 0 0 8px;padding:1px 7px;border:1px solid #9aaabb;border-radius:10px;background:#fff;color:#1b365d;font:600 11px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;white-space:normal;word-break:normal;overflow-wrap:normal;text-align:center;cursor:pointer;vertical-align:middle;width:auto;height:auto;text-transform:none;}',
+      // The button may wrap to "Judge / ranks": Tabroom fits wide tables (10 judge columns) by squeezing every column,
+      // and a button that can't wrap would stop the Entry column squeezing and push the table under the sidebar.
       'table td button.jr-row.jr-row:hover{background:#e8eef5;}',
+      // Judge prep on pairings pages (prep.js): the tracked person's chamber, their name, and the line under known judges.
+      'tr.jr-mine > td{background:#fff3b0 !important;}',
+      'span.jr-me{font-weight:700;}',
+      '.jr-prep{display:block;margin-top:1px;color:#6b4fbf;font-size:11.5px;font-weight:600;white-space:normal;cursor:default;}',
+      // Paradigm preview (prep.js), shown on hover over any judge link the extension draws.
+      '#jr-paradigm{all:initial;position:fixed;z-index:2147483000;box-sizing:border-box;max-height:320px;overflow:auto;padding:10px 12px;border:1px solid #b9c7d6;border-radius:6px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.18);font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:#1b2b3c;}',
+      '#jr-paradigm[hidden]{display:none;}',
+      '#jr-paradigm .jr-pt{display:block;margin-bottom:4px;font-weight:700;color:#1b365d;}',
+      '#jr-paradigm .jr-pb{display:block;white-space:pre-line;}',
+      '#jr-paradigm .jr-pf{display:block;margin-top:6px;color:#6a7a8c;font-size:11.5px;}',
       // The all-sessions table built on round results pages, styled like Tabroom's results tables.
       // Tabroom makes every table fixed-layout (equal columns); this one sizes columns to their content.
       '#judge-ranks-combined{width:100%;table-layout:auto !important;margin:4px 0 18px;border-collapse:collapse;font-size:14px;}',
@@ -87,8 +99,8 @@ function initBar(){
     status.textContent=start;
     try{ const m=await fn(); status.textContent=m||(status.textContent===start?'Done.':status.textContent);
       // Save tracked people and judges to the season (season.js), and say so.
-      try{ const x=await seasonAfter(); if(x) status.textContent+=' '+x; }catch(e){} }
-    catch(err){ status.textContent='Something went wrong: '+err.message; }
+      try{ const x=await seasonAfter(); if(x) status.textContent=(status.textContent+' '+x).trim(); }catch(e){} }
+    catch(err){ status.textContent=isSignedOut(err)?err.message:'Something went wrong: '+err.message; }
   };
   const say=m=>{status.textContent=m;};
   const go=(only,scroll)=>task(only?'Loading '+(only instanceof Set?'the team':only)+'…':'Loading…',async()=>{
@@ -159,7 +171,9 @@ function roundsInit(){
       bar.replaceWith(h); h.after(t);
       initBar();
       document.querySelector('#judge-ranks-bar [data-a="all"]').click();
-    }catch(err){ status.textContent='Something went wrong: '+err.message; e.target.disabled=false; }
+    }catch(err){ status.textContent=isSignedOut(err)?err.message:'Something went wrong: '+err.message; e.target.disabled=false; }
   });
 }
-if(/round_results\.mhtml/.test(location.pathname)) roundsInit(); else initBar();
+if(/\/postings\/round\.mhtml/.test(location.pathname)) prepInit();
+else if(/round_results\.mhtml/.test(location.pathname)){ roundsInit(); initParadigmHover(); }
+else { initBar(); if(document.getElementById('judge-ranks-bar')){ addCellStyles(); fitTables(); initParadigmHover(); } }

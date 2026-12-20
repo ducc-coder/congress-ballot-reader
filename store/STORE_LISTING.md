@@ -27,6 +27,10 @@ Congress Ballot Reader adds a bar above the results table:
 - Who advanced?: marks who made the next round, and how far everyone else was from the break in their chamber.
 - Round results pages: puts every session of a tournament into one table when it posts results only that way.
 - My season: your judges and ranks across every tournament you open, and judges you've had before.
+- Compare two people: side by side, with who each judge ranked higher when they shared a chamber.
+- Judge prep: on a Congress round's pairings page, your chamber is highlighted and judges you've had before show
+  the ranks they gave you and how they usually rank.
+- Paradigm preview: hover a judge's name to read the start of their paradigm without leaving the page.
 - Judge records: each judge's agreement with other judges and parliamentarian sessions, across tournaments you've opened.
 - Copy for Sheets / Download CSV: every judge's rank, one per line, for Google Sheets or Excel.
 
@@ -54,9 +58,10 @@ Shows the judge-by-judge ranks behind Congressional Debate results on Tabroom re
 ## Permission justification
 storage: saves "My season" (results of people the user chooses to track, and judge statistics from pages they
 open) in chrome.storage.local on the user's own computer. Nothing is uploaded. The content script runs only on
-https://www.tabroom.com/index/tourn/results/event_results.mhtml* and
-https://www.tabroom.com/index/tourn/results/round_results.mhtml*, and reads other tabroom.com result pages
-from the same site.
+https://www.tabroom.com/index/tourn/results/event_results.mhtml*,
+https://www.tabroom.com/index/tourn/results/round_results.mhtml* and
+https://www.tabroom.com/index/tourn/postings/round.mhtml* (pairings), and reads other tabroom.com result and
+paradigm pages from the same site.
 
 ## Data use answers
 - Collects user data: No. Season data is stored only locally in chrome.storage.local and is never transmitted.

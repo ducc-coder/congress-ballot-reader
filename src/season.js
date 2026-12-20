@@ -96,6 +96,63 @@ function el(tag,cls,text){ const x=document.createElement(tag); if(cls) x.classN
 function seasonTable(head,rows){ const t=el('table','jr-ptable'); const tr=el('tr'); head.forEach(h=>tr.appendChild(el('th',null,h))); t.appendChild(el('thead')).appendChild(tr);
   const tb=t.appendChild(el('tbody')); rows.forEach(r=>{ const x=el('tr'); r.forEach(v=>{ const c=el('td'); if(v instanceof Node) c.appendChild(v); else c.textContent=v??''; x.appendChild(c); }); tb.appendChild(x); }); return t; }
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+// Two tracked people side by side, from their saved sessions: overall numbers, tournaments both went to, sessions
+// in the same chamber (same tournament and session, with a judge in common) and who each judge ranked higher there,
+// and judges both have had anywhere.
+function compareSection(s,A,B){
+  const box=el('div'), pa=s.people[normName(A)], pb=s.people[normName(B)];
+  const fa=A.split(' ')[0], fb=B.split(' ')[0]===fa?B:B.split(' ')[0];
+  const jkey=j=>j.name.toLowerCase()+'|'+(j.first||'').charAt(0).toUpperCase();
+  const stats=pp=>{ const rs=[], places=[]; let sessions=0;
+    Object.values(pp.at).forEach(a=>{ if(a.place) places.push(a.place); Object.values(a.sessions).forEach(ss=>{ sessions++; ss.judges.forEach(j=>{ if(Number.isFinite(+j.rank)) rs.push(+j.rank); }); }); });
+    const best=places.map(x=>({x,n:parseInt(x,10)})).filter(x=>!isNaN(x.n)).sort((a,b)=>a.n-b.n)[0];
+    return {tourns:Object.keys(pp.at).length, sessions, avg:avg(rs), ones:rs.filter(r=>r===1).length, best:best?best.x:''}; };
+  const sa=stats(pa), sb=stats(pb);
+  const f1=x=>x==null?'':x.toFixed(1);
+  // Places are saved only from Final Places pages, so leave place rows and columns out when none were saved.
+  box.appendChild(seasonTable(['',A,B],[
+    ['Tournaments saved',String(sa.tourns),String(sb.tourns)],
+    ['Sessions',String(sa.sessions),String(sb.sessions)],
+    ['Average rank',f1(sa.avg),f1(sb.avg)],
+    ['1st-place ranks',String(sa.ones),String(sb.ones)],
+    ...(sa.best||sb.best?[['Best final place',sa.best,sb.best]]:[])]));
+  // Tournaments both went to
+  const both=Object.keys(pa.at).filter(t=>pb.at[t]).sort((x,y)=>(s.tourns[y]?.seen||0)-(s.tourns[x]?.seen||0));
+  const tavg=a=>{ const rs=[]; Object.values(a.sessions).forEach(ss=>ss.judges.forEach(j=>{ if(Number.isFinite(+j.rank)) rs.push(+j.rank); })); return avg(rs); };
+  if(both.length){ box.appendChild(el('div','jr-psub',`Tournaments both went to (${both.length}):`));
+    const pl=both.some(t=>pa.at[t].place||pb.at[t].place);
+    box.appendChild(seasonTable(['Tournament',...(pl?[fa+' place']:[]),fa+' average',...(pl?[fb+' place']:[]),fb+' average'],both.map(t=>[tournName(s.tourns[t]),...(pl?[pa.at[t].place||'']:[]),f1(tavg(pa.at[t])),...(pl?[pb.at[t].place||'']:[]),f1(tavg(pb.at[t]))]))); }
+  else box.appendChild(el('div','jr-pnote','No saved tournament has both of them.'));
+  // Same chamber: same tournament and session, and at least one judge in common.
+  const rows=[]; let aw=0, bw=0, ties=0;
+  both.forEach(t=>Object.entries(pa.at[t].sessions).forEach(([lab,x])=>{ const y=pb.at[t].sessions[lab]; if(!y) return;
+    const ym=new Map([...y.judges,...(y.extra||[])].filter(j=>plainName(j.name)).map(j=>[jkey(j),j]));
+    const shared=[...x.judges,...(x.extra||[]).map(j=>({...j,parli:true}))].filter(j=>plainName(j.name)&&ym.has(jkey(j)));
+    if(!shared.length) return;
+    let a1=0,b1=0;
+    const per=shared.map(j=>{ const ra=j.rank, rb=ym.get(jkey(j)).rank;
+      if(Number.isFinite(+ra)&&Number.isFinite(+rb)){ if(+ra<+rb) a1++; else if(+rb<+ra) b1++; else ties++; }
+      return `${j.name}${j.parli?' (P)':''}: ${ra??'\u2013'} vs ${rb??'\u2013'}`; });
+    aw+=a1; bw+=b1;
+    rows.push([tournName(s.tourns[t]),lab.replace(/^Session /,'S'),per.join('; '),a1>b1?fa:b1>a1?fb:'even']); }));
+  if(rows.length){
+    box.appendChild(el('div','jr-psub',`In the same chamber ${rows.length} time${rows.length>1?'s':''}: judges ranked ${fa} higher ${aw} time${aw===1?'':'s'}, ${fb} higher ${bw} time${bw===1?'':'s'}`+(ties?`, the same ${ties} time${ties===1?'':'s'}`:'')+'.'));
+    box.appendChild(seasonTable(['Tournament','Session',`Each judge: ${fa} vs ${fb}`,'Ahead'],rows)); }
+  else if(both.length) box.appendChild(el('div','jr-pnote','They were never in the same chamber in the saved sessions (or the judges weren\u2019t named).'));
+  // Judges both have had, anywhere
+  const ranksBy=pp=>{ const m=new Map(); Object.entries(pp.at).forEach(([t,a])=>Object.entries(a.sessions).forEach(([lab,ss])=>[...ss.judges,...(ss.extra||[])].forEach(j=>{ if(!plainName(j.name)) return;
+    const k=jkey(j); (m.get(k)||m.set(k,{name:j.name,first:j.first,list:[]}).get(k)).list.push({t,lab,rank:j.rank}); }))); return m; };
+  const ma=ranksBy(pa), mb=ranksBy(pb);
+  const common=[...ma.keys()].filter(k=>mb.has(k)).map(k=>({J:ma.get(k),a:ma.get(k).list,b:mb.get(k).list})).sort((x,y)=>(y.a.length+y.b.length)-(x.a.length+x.b.length));
+  if(common.length){
+    const fmt=l=>l.map(x=>x.rank??'\u2013').join(', ');
+    const mean=l=>avg(l.map(x=>+x.rank).filter(Number.isFinite));
+    box.appendChild(el('div','jr-psub',`Judges both have had (${common.length}):`));
+    box.appendChild(seasonTable(['Judge',fa+'\u2019s ranks',fb+'\u2019s ranks','Ranked higher on average'],common.slice(0,40).map(({J,a,b})=>{ const x=mean(a), y=mean(b);
+      return [J.name,fmt(a),fmt(b),x==null||y==null?'':x<y?fa:y<x?fb:'even']; })));
+  }
+  return box;
+}
 async function showSeasonPanel(anchor){
   addCellStyles(); const s=await seasonLoad();
   let p=document.getElementById('judge-ranks-panel');
@@ -134,6 +191,16 @@ async function showSeasonPanel(anchor){
     const again=Object.values(by).filter(x=>x.tids.size>1).sort((a,b)=>b.list.length-a.list.length);
     if(again.length){ p.appendChild(el('div','jr-psub','Judges '+n.split(' ')[0]+' has had at more than one tournament:')); p.appendChild(seasonTable(['Judge','Ranks'],again.map(x=>[x.name,x.list.join('; ')]))); }
   });
+  // Compare two tracked people
+  const withData=s.tracked.filter(n=>Object.keys(s.people[normName(n)]?.at||{}).length);
+  if(withData.length>=2){
+    p.appendChild(el('div','jr-phead','Compare'));
+    const row=el('div','jr-ptop'); const pick=i=>{ const sel=el('select'); withData.forEach((n,k)=>{ const o=el('option',null,n); o.value=n; if(k===i) o.selected=true; sel.appendChild(o); }); return sel; };
+    const sa=pick(0), sb=pick(1); row.append(sa,el('span',null,'vs'),sb); p.appendChild(row);
+    const out=el('div'); p.appendChild(out);
+    const draw=()=>{ out.textContent=''; if(sa.value===sb.value){ out.appendChild(el('div','jr-pnote','Pick two different people.')); return; } out.appendChild(compareSection(s,sa.value,sb.value)); };
+    sa.addEventListener('change',draw); sb.addEventListener('change',draw); draw();
+  } else if(s.tracked.length) p.appendChild(el('div','jr-pnote','Track a second person (and open a results page they\u2019re on) to compare two people side by side.'));
   // Every judge seen, across tournaments
   const js=Object.values(s.judges).map(J=>({J,sm:judgeSummary(s,J,null)})).filter(x=>x.sm).sort((a,b)=>b.sm.tourns.length-a.sm.tourns.length||b.sm.sessions-a.sm.sessions||a.J.name.localeCompare(b.J.name));
   p.appendChild(el('div','jr-phead',`Judges across tournaments (${js.length})`));

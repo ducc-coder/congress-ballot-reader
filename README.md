@@ -31,6 +31,15 @@ This extension adds a bar above the results table:
 - **Judges across tournaments:** each time you use "Show for everyone", every judge's numbers on that page are
   saved: people ranked, agreement with the rest of the chamber, and whether they were the parliamentarian.
   "By judge" and "My season" show each judge's record across all the tournaments you've opened.
+- **Compare two people:** in "My season", pick any two tracked people to see their numbers side by side
+  (average rank, 1st-place ranks, best place), the tournaments both went to, every session they were in the same
+  chamber with who each judge ranked higher, and the judges both have had.
+- **Judge prep on pairings pages:** on a Congress round's pairings page, the chambers of the people you track are
+  highlighted (with a button to jump there), and each judge they've had before gets a line: their ranks from that
+  judge, and how the judge usually ranks next to the rest of the chamber ("agrees strongly" ... "often disagrees").
+  Hover the line for every tournament and session.
+- **Paradigm preview:** hover any judge's name the extension shows (results, By judge, pairings) to read the start
+  of their paradigm without leaving the page. Click the name for the full paradigm on Tabroom.
 
 ## Where the judge names come from
 1. The tournament's "Round results" pages, when posted. They name each chamber's judges, and the extension matches

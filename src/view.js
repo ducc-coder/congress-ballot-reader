@@ -57,6 +57,7 @@ function addCellStyles(){
   const st=document.createElement('style'); st.id='judge-ranks-cell-style';
   const rules=[
     // A line's width is capped so the column wraps instead of squeezing the other columns.
+    '.jr-scroll{max-width:100%;overflow-x:auto;}',
     '.jr-line{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:6px;max-width:360px;margin:3px 0;line-height:1.3;}',
     '.jr-line.jr-raw{display:block;}',
     '.jr-tags{display:flex;flex-wrap:wrap;align-items:center;gap:3px 4px;}',
@@ -97,6 +98,23 @@ function rawColumns(hs){
   return hide;
 }
 function headTexts(t){ return [...t.tHead.rows[0].cells].map(c=>c.classList.contains('jr-break')?'Break':c.textContent.trim()); }
+// Wide results tables (10 judge columns plus tiebreakers) can be wider than Tabroom's main column, and then run
+// under the sidebar. Put each in a box that scrolls sideways instead. Tabroom's sticky header is a separate fixed copy
+// of the header row that follows the sideways scroll, so clip it to the box's edges.
+function fitTables(){
+  document.querySelectorAll('table').forEach(t=>{
+    if(/-sticky$/.test(t.id)||!t.tHead||!t.tHead.rows[0]||t.closest('.jr-scroll,#judge-ranks-panel')) return;
+    if(!headTexts(t).some(x=>/^(Ballots|Judge ranks|Entry)$/.test(x))) return;
+    const box=document.createElement('div'); box.className='jr-scroll';
+    t.parentNode.insertBefore(box,t); box.appendChild(t);
+    const clip=()=>{ const sw=t.id&&document.getElementById(t.id+'-sticky')?.closest('.tablesorter-sticky-wrapper'); if(!sw) return;
+      const b=box.getBoundingClientRect(), r=sw.getBoundingClientRect();
+      sw.style.clipPath=`inset(0 ${Math.max(0,r.right-b.right)}px 0 ${Math.max(0,b.left-r.left)}px)`; };
+    box.addEventListener('scroll',()=>{ window.dispatchEvent(new Event('scroll')); requestAnimationFrame(clip); });
+    window.addEventListener('scroll',()=>requestAnimationFrame(clip),{passive:true});
+    window.addEventListener('resize',()=>requestAnimationFrame(clip));
+  });
+}
 function compactColumns(on){
   JR.compact=on; let any=false;
   document.querySelectorAll('table').forEach(t=>{ if(!t.tHead||!t.tHead.rows[0]) return; const hs=headTexts(t);
@@ -124,6 +142,7 @@ function showNote(before,text){
     const label=()=>{ b.textContent=JR.compact===false?'Hide extra Tabroom columns':'Show all Tabroom columns'; };
     label(); b.addEventListener('click',()=>{ compactColumns(JR.compact===false); label(); }); lg.appendChild(b); }
   box.appendChild(lg);
+  if(before.parentNode.classList.contains('jr-scroll')) before=before.parentNode;
   before.parentNode.insertBefore(box,before);
 }
 

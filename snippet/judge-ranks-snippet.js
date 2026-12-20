@@ -106,12 +106,12 @@ async function fetchRoundResults(P,tid){
     const evs=[...(ix.doc.querySelector('select[name=event_id]')?.options||[])].filter(o=>/congress|house|senate|chamber|legis/i.test(o.textContent)).map(o=>o.value).slice(0,4);
     for(const ev of evs){ const e=await P('/index/tourn/results/index.mhtml?tourn_id='+tid+'&event_id='+ev);
       links.push(...[...e.doc.querySelectorAll('a[href*="round_results.mhtml"]')].map(a=>({label:a.textContent,url:new URL(a.getAttribute('href'),e.url)}))); }
-  }catch(e){} }
-  const seen=new Set(); links=links.filter(l=>{const k=l.url.searchParams.get('round_id'); if(!k||seen.has(k)) return false; seen.add(k); return true;}).slice(0,30);
+  }catch(e){ if(isSignedOut(e)) throw e; } }
+  const seen=new Set(); links=links.filter(l=>{const k=l.url.searchParams.get('round_id'); if(!k||seen.has(k)) return false; seen.add(k); return true;}).slice(0,20);
   const lastName=t=>{const w=t.trim().split(/\s+/); const n=(w.length>1?w.slice(1):w).join(' '); return /[a-z]/.test(n)&&/[A-Z]/.test(n)?n:cap(n.toLowerCase());};
   const pages=[];
   for(const l of links){
-    let d; try{ d=(await P(l.url.pathname+l.url.search)).doc; }catch(e){ continue; }
+    let d; try{ d=(await P(l.url.pathname+l.url.search)).doc; }catch(e){ if(isSignedOut(e)) throw e; continue; }
     const chambers=[]; let cur=null;
     for(const tr of d.querySelectorAll('table tr')){
       const cells=[...tr.cells]; if(cells.length<4) continue;
@@ -228,6 +228,7 @@ function addCellStyles(){
   const st=document.createElement('style'); st.id='judge-ranks-cell-style';
   const rules=[
     // A line's width is capped so the column wraps instead of squeezing the other columns.
+    '.jr-scroll{max-width:100%;overflow-x:auto;}',
     '.jr-line{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:6px;max-width:360px;margin:3px 0;line-height:1.3;}',
     '.jr-line.jr-raw{display:block;}',
     '.jr-tags{display:flex;flex-wrap:wrap;align-items:center;gap:3px 4px;}',
@@ -268,6 +269,23 @@ function rawColumns(hs){
   return hide;
 }
 function headTexts(t){ return [...t.tHead.rows[0].cells].map(c=>c.classList.contains('jr-break')?'Break':c.textContent.trim()); }
+// Wide results tables (10 judge columns plus tiebreakers) can be wider than Tabroom's main column, and then run
+// under the sidebar. Put each in a box that scrolls sideways instead. Tabroom's sticky header is a separate fixed copy
+// of the header row that follows the sideways scroll, so clip it to the box's edges.
+function fitTables(){
+  document.querySelectorAll('table').forEach(t=>{
+    if(/-sticky$/.test(t.id)||!t.tHead||!t.tHead.rows[0]||t.closest('.jr-scroll,#judge-ranks-panel')) return;
+    if(!headTexts(t).some(x=>/^(Ballots|Judge ranks|Entry)$/.test(x))) return;
+    const box=document.createElement('div'); box.className='jr-scroll';
+    t.parentNode.insertBefore(box,t); box.appendChild(t);
+    const clip=()=>{ const sw=t.id&&document.getElementById(t.id+'-sticky')?.closest('.tablesorter-sticky-wrapper'); if(!sw) return;
+      const b=box.getBoundingClientRect(), r=sw.getBoundingClientRect();
+      sw.style.clipPath=`inset(0 ${Math.max(0,r.right-b.right)}px 0 ${Math.max(0,b.left-r.left)}px)`; };
+    box.addEventListener('scroll',()=>{ window.dispatchEvent(new Event('scroll')); requestAnimationFrame(clip); });
+    window.addEventListener('scroll',()=>requestAnimationFrame(clip),{passive:true});
+    window.addEventListener('resize',()=>requestAnimationFrame(clip));
+  });
+}
 function compactColumns(on){
   JR.compact=on; let any=false;
   document.querySelectorAll('table').forEach(t=>{ if(!t.tHead||!t.tHead.rows[0]) return; const hs=headTexts(t);
@@ -295,6 +313,7 @@ function showNote(before,text){
     const label=()=>{ b.textContent=JR.compact===false?'Hide extra Tabroom columns':'Show all Tabroom columns'; };
     label(); b.addEventListener('click',()=>{ compactColumns(JR.compact===false); label(); }); lg.appendChild(b); }
   box.appendChild(lg);
+  if(before.parentNode.classList.contains('jr-scroll')) before=before.parentNode;
   before.parentNode.insertBefore(box,before);
 }
 
@@ -480,7 +499,7 @@ async function pairingRosters(P,tid,myName){
   // Reads the tournament's posted pairings and returns {round: Set(names in your chamber)}.
   const norm=t=>t.replace(/\s+/g,' ').trim().toLowerCase();
   const me=norm(myName); const out={};
-  let idx; try{ idx=await P('/index/tourn/postings/index.mhtml?tourn_id='+tid); }catch(e){ return out; }
+  let idx; try{ idx=await P('/index/tourn/postings/index.mhtml?tourn_id='+tid); }catch(e){ if(isSignedOut(e)) throw e; return out; }
   const links=[...idx.doc.querySelectorAll('a[href*="round_id"]')].map(a=>({label:a.textContent.replace(/\s+/g,' ').trim(),url:new URL(a.getAttribute('href'),idx.url)}));
   const groups={}; links.forEach(l=>{const m=l.label.match(/^(.*?)\s*(Round|Rd|Session)\s*(\d+)$/i); if(!m) return; (groups[m[1]]=groups[m[1]]||[]).push({n:+m[3],url:l.url});});
   const roster=doc=>{for(const tr of doc.querySelectorAll('tr')){const cells=[...tr.cells]; if(cells.length<3) continue; const last=cells[cells.length-1];
@@ -497,9 +516,22 @@ async function pairingRosters(P,tid,myName){
   return out;
 }
 // Every Tabroom page is fetched at most once per page view, so after the first click the others are quick.
+// Loads a tabroom.com page with the visitor's own sign-in, once per page view (cached), one at a time with a short
+// pause between loads so a click never fires a burst of requests at Tabroom.
+// Tabroom sends signed-out visitors to its login page; if the sign-in expired after this page was opened, every load
+// comes back as that login page, so stop with a clear message (err.jrSignedOut) instead of reading it as empty results.
+const SIGNED_OUT='Your Tabroom sign-in has expired. Sign in to Tabroom again in another tab, then reload this page.';
+const isSignedOut=e=>!!(e&&e.jrSignedOut);
+let loadChain=Promise.resolve();
 function pageGetter(){
   const pc=(window.__judgeRanksPages=window.__judgeRanksPages||{});
-  return u=>pc[u]||(pc[u]=(async()=>{const r=await fetch(u,{credentials:'include'});return {doc:new DOMParser().parseFromString(await r.text(),'text/html'),url:r.url}})().catch(e=>{delete pc[u]; throw e;}));
+  const load=async u=>{
+    const r=await fetch(u,{credentials:'include'});
+    const to=new URL(r.url);
+    if(/^\/user\/login\//.test(to.pathname)||/log ?in/i.test(to.searchParams.get('err')||'')){ const e=new Error(SIGNED_OUT); e.jrSignedOut=true; throw e; }
+    return {doc:new DOMParser().parseFromString(await r.text(),'text/html'),url:r.url};
+  };
+  return u=>pc[u]||(pc[u]=(loadChain=loadChain.catch(()=>{}).then(async()=>{ const x=await load(u); await new Promise(r=>setTimeout(r,250)); return x; })).catch(e=>{delete pc[u]; throw e;}));
 }
 async function run(opts={}){
   // opts.only: a name, or a Set of names (a team): fill in just those rows (others keep what they showed).
@@ -524,7 +556,7 @@ async function run(opts={}){
   });
   // Round results pages are fetched once per page view, so a second click doesn't load them again.
   const cache=(window.__judgeRanksCache=window.__judgeRanksCache||{});
-  let RP=cache['rp'+tid]||[]; if(!cache['rp'+tid]){ try{ RP=await fetchRoundResults(P,tid); cache['rp'+tid]=RP; }catch(e){} }
+  let RP=cache['rp'+tid]||[]; if(!cache['rp'+tid]){ try{ RP=await fetchRoundResults(P,tid); cache['rp'+tid]=RP; }catch(e){ if(isSignedOut(e)) throw e; } }
   if(!tables.length){
     // No Ballots column: build the column from the round results pages instead.
     const ets=[...document.querySelectorAll('table')].filter(t=>t.tHead&&t.tHead.rows[0]&&[...t.tHead.rows[0].cells].some(c=>c.textContent.trim()==='Entry'));
@@ -573,7 +605,7 @@ async function run(opts={}){
       }).filter(x=>x.judges.length);
       if(sess.length){ hist={}; sess.forEach(x=>hist[x.round]=x); break; }
     }
-  }catch(e){ note='Could not read your ballots ('+e.message+').'; }
+  }catch(e){ if(isSignedOut(e)) throw e; note='Could not read your ballots ('+e.message+').'; }
   // 3. find which row is you, name the judge slots, and work out your chamber
   let me=null, slotNames={}, groups={}, members={}, histParli={}, histUncounted={};
   if(hist){
@@ -592,7 +624,7 @@ async function run(opts={}){
             histUncounted[h.round]={name:last(blank[0].name), first:(blank[0].name.split(',')[1]||'').trim(), rank:null}; } });
         Object.values(hist).forEach(h=>{ if(pres[h.chamber]) histParli[h.round]=pres[h.chamber]; }); }
       Object.values(hist).forEach(h=>{if(entries[me][h.round]) (groups[h.chamber||('r'+h.round)]=groups[h.chamber||('r'+h.round)]||[]).push(h.round)});
-      let rosters={}; try{ rosters=await pairingRosters(P,tid,me); }catch(e){}
+      let rosters={}; try{ rosters=await pairingRosters(P,tid,me); }catch(e){ if(isSignedOut(e)) throw e; }
       const norm=t=>t.replace(/\s+/g,' ').trim().toLowerCase();
       const fromPairings=[];
       // Only trust the shared slot order if every slot reads as one judge's ballot (no rank 1-10 given twice).
@@ -645,8 +677,9 @@ async function run(opts={}){
       if(r.parentNode.tagName==='THEAD'){ c.textContent='Judge ranks'; return; }
       const raw=c.dataset.raw||c.textContent.trim(); c.dataset.raw=raw;
       const name=entryText(r.cells[ei]);
-      // With one person picked, other rows keep what an earlier click showed, or stay blank.
-      if(skip(name)){ if(!c.dataset.shown) c.textContent=''; return; }
+      // With one person picked, other rows keep what an earlier click showed, or show their ranks without judge
+      // names: Tabroom's own rank columns are hidden either way (see compactColumns below), so nothing is lost.
+      if(skip(name)){ if(!c.dataset.shown){ try{ fillCell(c,raw.startsWith('{')?withEarlier(jsonSessions(raw),name):parseR(raw).map(x=>x.ranks?{label:'Session '+x.round,judges:x.ranks.map(v=>({rank:v})),total:x.total,extra:[]}:{raw:x.raw})); }catch(e){ c.textContent=''; } } return; }
       c.dataset.shown='1';
       if(opts.only) mark(r);
       const school=si>=0?entryText(r.cells[si]):'';
@@ -671,8 +704,10 @@ async function run(opts={}){
   if(combined) note=`Each row also shows the earlier sessions (${RP.filter(pg=>rpLv(pg.label)<pageLv).map(p=>p.label).join(', ')}), from the tournament's posted round results pages. `+note;
   const rrS=Object.keys(RR.names);
   if(rrS.length) note=`Judge names for everyone in session${rrS.length>1?'s':''} ${rrS.join(', ')} come from the tournament's posted round results pages.`+(rrS.length&&Object.keys(slotNames).every(s=>rrS.includes(s))?'':' '+note.trim());
-  // With everyone filled in, Tabroom's own rank columns only repeat the Judge ranks column, so hide them.
-  if(!opts.only){ JR.full=true; compactColumns(JR.compact!==false); }
+  // Every row's Judge ranks cell now holds its ranks, so Tabroom's own rank columns only repeat them: hide them,
+  // or the table runs under the sidebar. "Show all Tabroom columns" in the note brings them back.
+  if(!opts.only) JR.full=true;
+  compactColumns(JR.compact!==false);
   showNote(tables[0].t,(note.trim()||'Done.'));
   return {note};
 }

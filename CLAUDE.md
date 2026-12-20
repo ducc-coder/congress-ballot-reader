@@ -16,6 +16,12 @@ competitor each rank on Tabroom results pages (`/index/tourn/results/event_resul
   per-session numbers to `chrome.storage.local` (`seasonSave`, run after every bar action), marks judges a tracked
   person had before (↺), the season panel, and the judge history line in "By judge" (`JR.judgeExtra`). The signed-in
   competitor (`JR.me`, from glue.js) is tracked automatically unless they untrack themselves.
+  The panel's Compare section (`compareSection`) works only from saved data: two people were in the same chamber when
+  they have the same tournament and session with a judge in common.
+- `src/prep.js` (extension only): judge prep on Congress pairings pages (`/index/tourn/postings/round.mhtml`, a
+  "Ch.|Location|Judges|Entries" table; debate pairings are left alone), using My season's saved data, and the paradigm
+  preview shown on hover over any `a.jr-judge` link (`paradigmPreview` reads `div.paradigm` as plain text, never
+  Tabroom's HTML; a search with several matches says so instead of guessing).
 - `src/ui.js`: the bar above the table and the per-row "Judge ranks" buttons (`initBar`). On round results pages
   (`round_results.mhtml`, also in the manifest) `roundsInit` offers "Show every session in one table": it builds a
   table with an Entry column from every posted session, then runs `initBar` on it, so run()'s no-Ballots path fills it.
@@ -45,9 +51,16 @@ competitor each rank on Tabroom results pages (`/index/tourn/results/event_resul
   of each); others split by placing (Final Places: finalists in one table, everyone else in another). So the judge
   view never trusts tables: judges who ranked the same person in the same session were in the same chamber
   (`judgeIndex` groups them that way).
+- Wide results tables (10 judge columns plus tiebreakers, Harvard finals) are wider than Tabroom's main column and
+  run under the sidebar even without the extension (checked by loading the page in an iframe, where the content
+  script doesn't run). `fitTables` puts them in a sideways-scrolling box and clips Tabroom's fixed sticky-header copy
+  to it. Anything the extension adds inside a table cell must be able to wrap, or it stops Tabroom squeezing columns.
 - Final Places, bids and similar pages have no next round, so the "Who advanced?" button is left off (`breakCheck`).
-- Tabroom now asks for sign-in because of scrapers, so load only a few pages per click and cache them
-  (glue.js keeps every fetched page for the page view).
+- Tabroom now asks for sign-in because of scrapers: signed-out visitors can't open results pages at all (they're sent
+  to `/user/login/login.mhtml`), so the extension only ever runs for signed-in users. Load only a few pages per click
+  and cache them: `pageGetter` (glue.js) loads one page at a time with a 250 ms pause, keeps every page for the page
+  view, caps round results pages at 20, and throws `jrSignedOut` when a load lands on the login page (sign-in expired
+  while the page was open). Every catch around a page load rethrows that error so the bar can say so.
 
 ## Checks done
 On the TOC 2026 and Glenbrooks 2026 results pages, where Tabroom lists judge names itself, the round-results
