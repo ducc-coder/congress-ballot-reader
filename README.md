@@ -1,0 +1,44 @@
+# Congress Ballot Reader for Tabroom
+
+Tabroom's Congress results pages hide every judge's raw rank in a column called "Ballots", with no judge names.
+This extension adds a bar above the results table with two buttons:
+
+- **Show for everyone:** fills in a "Judge ranks" column, e.g. "Session 3: Meng 5, Liubovich 5, Fusfeld 14 (total 24)".
+- **One person:** type a competitor's name to show only their row, highlighted.
+
+## Where the judge names come from
+1. The tournament's "Round results" pages, when posted. They name each chamber's judges, and the extension matches
+   each person's ranks to them. This names every judge for every person.
+2. Big national tournaments (Nationals, Harvard elims) put judge names in the Ballots column itself.
+3. Otherwise, your own Tabroom ballot page (you need to be signed in). This names your chamber only.
+4. Pages with no Ballots column (e.g. district tournaments) get a column built from the round results pages.
+
+The parliamentarian is marked "(parli)" when the tournament counts their rank, or listed after the total when it doesn't.
+
+## Install (for testing)
+1. Download this repository (Code > Download ZIP) and unzip it.
+2. Open chrome://extensions and turn on Developer mode.
+3. Click "Load unpacked" and pick the `extension` folder.
+4. Open any Congress results page on Tabroom and use the bar above the table.
+
+## Privacy
+Runs only on Tabroom results pages, only when you press a button. It reads pages from tabroom.com with your own
+sign-in and sends nothing anywhere else. It loads at most a few pages per click.
+
+Not affiliated with Tabroom or the National Speech & Debate Association.
+
+## Console snippet (no install)
+`snippet/judge-ranks-snippet.js` does the same thing without installing anything: open a Congress results page,
+open the browser console, paste the file's contents and press Enter.
+
+## Repository layout
+- `src/`: the source. `core.js` decodes the Ballots column, `rr.js` reads round results pages, `glue.js` fills
+  the table, `ui.js` draws the button bar.
+- `extension/`: the Chrome extension (Manifest V3). `content.js` is built from `src/`.
+- `snippet/`: the console version, also built from `src/`.
+- `store/`: text for the Chrome Web Store listing.
+- `build.sh`: rebuilds `extension/content.js` and the snippet after you edit `src/`.
+
+## How it was checked
+On the TOC 2026 and Glenbrooks 2026 results pages, which list judge names in the Ballots column, the round-results
+matching gave the same judge for every rank in all 1,208 sessions.
