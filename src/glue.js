@@ -59,16 +59,13 @@ async function run(opts={}){
       if(!t.querySelector('th.judge-ranks')){ const th=document.createElement('th'); th.className='judge-ranks'; th.textContent='Judge ranks'; t.tHead.rows[0].appendChild(th); }
       for(const r of (t.tBodies[0]?[...t.tBodies[0].rows]:[])){
         let c=r.querySelector('td.judge-ranks'); if(!c){ c=document.createElement('td'); c.className='judge-ranks'; r.appendChild(c); }
-        c.style.whiteSpace='pre-line'; c.style.minWidth='300px'; c.style.textAlign='left';
+        c.style.whiteSpace='normal'; c.style.minWidth='220px'; c.style.textAlign='left';
         const rn0=entryText(r.cells[ei]); if(skip(rn0)){ if(!c.dataset.shown) c.textContent=''; } else { const ss=roundResultSessions(RP,rn0); fillCell(c,ss); keep(r,ti,rn0,si>=0?entryText(r.cells[si]):'',ss); c.dataset.shown='1'; } if(c.textContent) named++;
         if(opts.only&&!skip(rn0)) mark(r);
       }
     }
-    const box=document.getElementById('judge-names-note')||document.createElement('div'); box.id='judge-names-note';
-    box.style.cssText='margin:8px 0;padding:8px 10px;background:#fff8e1;border:1px solid #e0c060;font-size:13px;';
-    box.textContent=`Judge ranks: this page has no Ballots column, so the ranks for ${named} people come from the tournament's posted round results pages (${RP.map(p=>p.label).join(', ')}). ${legendText()} Reload the page to undo.`;
-    ets[0].parentNode.insertBefore(box,ets[0]);
-    if(!opts.only) JR.full=true;
+    if(!opts.only){ JR.full=true; compactColumns(JR.compact!==false); }
+    showNote(ets[0],`This page has no Ballots column, so the ranks for ${named} people come from the posted round results (${RP.map(p=>p.label).join(', ')}).`);
     return {note:'round results'};
   }
   const entries={};
@@ -102,12 +99,21 @@ async function run(opts={}){
     }
   }catch(e){ note='Could not read your ballots ('+e.message+').'; }
   // 3. find which row is you, name the judge slots, and work out your chamber
-  let me=null, slotNames={}, groups={}, members={};
+  let me=null, slotNames={}, groups={}, members={}, histParli={}, histUncounted={};
   if(hist){
     const key=a=>a.slice().sort((x,y)=>x-y).join(',');
     me=Object.keys(entries).find(n=>Object.values(hist).every(h=>{const mine=h.judges.filter(j=>j.rank!=null).map(j=>j.rank); return !mine.length||entries[n][h.round]&&key(entries[n][h.round])===key(mine);}));
     if(me){
       slotNames=nameSlots(entries[me],hist);
+      // Your ballots never say who presided. A judge listed with no rank, in a session where the Ballots column
+      // has one rank fewer than judges listed, is the parliamentarian whose rank isn't counted. The same person
+      // in another session of that chamber presided there too (Holly 2026: Ravi, no rank in S1, counted in S2).
+      { const last=n=>cap(n.split(',')[0].trim()), pres={};
+        Object.values(hist).forEach(h=>{ const blank=h.judges.filter(j=>j.rank==null);
+          if(blank.length===1&&entries[me][h.round]&&h.judges.length-1===entries[me][h.round].length){
+            (pres[h.chamber]=pres[h.chamber]||new Set()).add(last(blank[0].name));
+            histUncounted[h.round]={name:last(blank[0].name), first:(blank[0].name.split(',')[1]||'').trim(), rank:null}; } });
+        Object.values(hist).forEach(h=>{ if(pres[h.chamber]) histParli[h.round]=pres[h.chamber]; }); }
       Object.values(hist).forEach(h=>{if(entries[me][h.round]) (groups[h.chamber||('r'+h.round)]=groups[h.chamber||('r'+h.round)]||[]).push(h.round)});
       let rosters={}; try{ rosters=await pairingRosters(P,tid,me); }catch(e){}
       const norm=t=>t.replace(/\s+/g,' ').trim().toLowerCase();
@@ -142,7 +148,7 @@ async function run(opts={}){
   tables.forEach(({t,bi,ei,si})=>{ const ti=tno.get(t)??0;
     [...t.querySelectorAll('tr')].forEach(r=>{
       const c=r.cells[bi]; if(!c) return;
-      c.style.setProperty('display','table-cell','important'); c.style.whiteSpace='pre-line'; c.style.minWidth='300px'; c.style.textAlign='left';
+      c.style.setProperty('display','table-cell','important'); c.style.whiteSpace='normal'; c.style.minWidth='220px'; c.style.textAlign='left';
       if(r.parentNode.tagName==='THEAD'){ c.textContent='Judge ranks'; return; }
       const raw=c.dataset.raw||c.textContent.trim(); c.dataset.raw=raw;
       const name=entryText(r.cells[ei]);
@@ -157,7 +163,13 @@ async function run(opts={}){
         const nm=slotNames[x.round], inCh=name===me||(members[x.round]&&members[x.round].has(name));
         const judges=rn?labelParts(rn,x.ranks):(nm&&inCh)?labelParts(nm,x.ranks):x.ranks.map(v=>({rank:v}));
         judges.forEach(j=>{ if(plainName(j.name)) j.first=RR.first[x.round+'|'+j.name]||histFirst[x.round+'|'+j.name]||''; });
-        return {label:'Session '+x.round, judges, total:x.total, extra:(RR.parli[x.round]&&RR.parli[x.round][name])||[], chamber:RR.chamber[x.round]&&RR.chamber[x.round][name]}; });
+        // When the names came from your own ballots, your ballots also give the chamber's name ("Chamber 2"),
+        // and who presided, when it can be worked out (see histParli above).
+        const fromHist=!rn&&nm&&inCh;
+        const chamberName=fromHist&&hist&&hist[x.round]?.chamber||undefined;
+        if(fromHist&&histParli[x.round]) judges.forEach(j=>{ if(histParli[x.round].has(j.name)) j.parli=true; });
+        const extra=rn?((RR.parli[x.round]&&RR.parli[x.round][name])||[]):fromHist&&histUncounted[x.round]?[{...histUncounted[x.round]}]:[];
+        return {label:'Session '+x.round, judges, total:x.total, extra, chamber:RR.chamber[x.round]&&RR.chamber[x.round][name], chamberName}; });
       fillCell(c,ss); keep(r,ti,name,school,ss);
       if(name===me) c.style.fontWeight='bold';
     });
@@ -165,10 +177,8 @@ async function run(opts={}){
   document.querySelectorAll('table').forEach(t=>{const head=t.tHead&&t.tHead.rows[0]; if(!head) return; [...head.cells].forEach(c=>{if(c.textContent.trim()==='Ballots'){c.style.setProperty('display','table-cell','important');c.textContent='Judge ranks';}})});
   const rrS=Object.keys(RR.names);
   if(rrS.length) note=`Judge names for everyone in session${rrS.length>1?'s':''} ${rrS.join(', ')} come from the tournament's posted round results pages.`+(rrS.length&&Object.keys(slotNames).every(s=>rrS.includes(s))?'':' '+note.trim());
-  const box=document.getElementById('judge-names-note')||document.createElement('div'); box.id='judge-names-note';
-  box.style.cssText='margin:8px 0;padding:8px 10px;background:#fff8e1;border:1px solid #e0c060;font-size:13px;';
-  box.textContent='Judge ranks: '+(note.trim()||'done.')+' '+legendText()+' Reload the page to undo.';
-  tables[0].t.parentNode.insertBefore(box,tables[0].t);
-  if(!opts.only) JR.full=true;
+  // With everyone filled in, Tabroom's own rank columns only repeat the Judge ranks column, so hide them.
+  if(!opts.only){ JR.full=true; compactColumns(JR.compact!==false); }
+  showNote(tables[0].t,(note.trim()||'Done.'));
   return {note};
 }

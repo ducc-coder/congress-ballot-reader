@@ -23,7 +23,7 @@ Congress Ballot Reader adds a bar above the results table:
 - A team: pick a school to fill in and highlight everyone from it.
 - Ranks are colored from green (1) to red (9 or worse), sessions where the judges were far apart are marked "split",
   and every judge's name links to their Tabroom paradigm.
-- By judge: see the order one judge ranked their chamber in.
+- By judge: see the order one judge ranked their chamber in, and how closely each judge agreed with the others.
 - Who advanced?: marks who made the next round, and how far everyone else was from the break in their chamber.
 - Copy for Sheets / Download CSV: every judge's rank, one per line, for Google Sheets or Excel.
 

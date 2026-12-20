@@ -34,7 +34,10 @@ competitor each rank on Tabroom results pages (`/index/tourn/results/event_resul
 - Paradigm search works as a link: `/index/paradigm.mhtml?search_first=B&search_last=Lynn` (a first initial
   narrows it; one match opens that judge's paradigm).
 - Some pages put each chamber in its own table (Glenbrooks prelims, with a sticky-header copy `id="...-sticky"`
-  of each); others split by placing, so use the round results chamber when it's known.
+  of each); others split by placing (Final Places: finalists in one table, everyone else in another). So the judge
+  view never trusts tables: judges who ranked the same person in the same session were in the same chamber
+  (`judgeIndex` groups them that way).
+- Final Places, bids and similar pages have no next round, so the "Who advanced?" button is left off (`breakCheck`).
 - Tabroom now asks for sign-in because of scrapers, so load only a few pages per click and cache them
   (glue.js keeps every fetched page for the page view).
 

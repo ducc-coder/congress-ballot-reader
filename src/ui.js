@@ -37,6 +37,8 @@
       '#judge-ranks-panel th{background:#e8eef5;font-weight:600;}',
       '#judge-ranks-panel .jr-rk{display:inline-block;min-width:1.6em;padding:0 4px;border-radius:3px;color:#1b1b1b;font-weight:600;text-align:center;}',
       '#judge-ranks-panel .jr-pnote{margin-top:6px;color:#555;font-size:12px;}',
+      '#judge-ranks-panel .jr-psub{margin:10px 0 4px;color:#333;font-size:12.5px;}',
+      '#judge-ranks-panel tr.jr-sel td{background:#fff3c4;font-weight:600;}',
       'table td button.jr-row.jr-row{all:revert;display:inline-block;margin:0 0 0 8px;padding:1px 7px;border:1px solid #9aaabb;border-radius:10px;background:#fff;color:#1b365d;font:600 11px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;white-space:nowrap;cursor:pointer;vertical-align:middle;width:auto;height:auto;text-transform:none;}',
       'table td button.jr-row.jr-row:hover{background:#e8eef5;}'
     ].join('\n');
@@ -47,7 +49,8 @@
     +(schools.length?'<span class="jr-or">or a team:</span><select data-r="team"><option value="">Pick a school</option></select><button type="button" class="jr-btn jr-light" data-a="team">Show team</button>':'')
     +'<span class="jr-break-row"></span><span class="jr-label">More:</span>'
     +'<button type="button" class="jr-btn jr-light" data-a="judge" title="Pick a judge and see the order they ranked their chamber in">By judge</button>'
-    +'<button type="button" class="jr-btn jr-light" data-a="break" title="Mark who advanced to the next round, and how far everyone else was from the break">Who advanced?</button>'
+    // Only offered when the sidebar has a next round to compare with.
+    +(breakCheck().error?'':'<button type="button" class="jr-btn jr-light" data-a="break" title="Mark who advanced to the next round, and how far everyone else was from the break">Who advanced?</button>')
     +'<button type="button" class="jr-btn jr-light" data-a="copy" title="Copy every judge\u2019s rank, one per line, to paste into Google Sheets or Excel">Copy for Sheets</button>'
     +'<button type="button" class="jr-btn jr-light" data-a="csv" title="Download every judge\u2019s rank as a CSV file">Download CSV</button>'
     +'<span id="judge-ranks-status" class="jr-status"></span><datalist id="judge-ranks-names"></datalist>';

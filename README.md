@@ -9,7 +9,10 @@ This extension adds a bar above the results table:
 - **One person:** type a competitor's name to show only their row, highlighted.
 - **A team:** pick a school to fill in and highlight everyone from it.
 - **Judge ranks button on every row:** click it next to any name to fill in just that person. Earlier rows stay filled in.
-- **By judge:** pick a judge and see the order they ranked their chamber in, next to the other judges' ranks.
+- **By judge:** pick a judge and see the order they ranked their chamber in, next to the other judges' ranks, plus
+  an agreement score for every judge in that chamber (how closely their ranks followed the other judges').
+- **Compact table:** once everyone is filled in, Tabroom's own per-judge rank columns are hidden, since the Judge
+  ranks column shows the same numbers with names. One click brings them back.
 - **Who advanced?:** adds a "Break" column. It reads the next round's results page (for example Semifinals) to mark
   who advanced, and shows everyone else how far they were from the last person in their chamber who did, in the
   tournament's own first tiebreaker (for example RkPm).

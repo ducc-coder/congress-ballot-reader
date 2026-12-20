@@ -11,7 +11,7 @@ function paradigmURL(j){ return '/index/paradigm.mhtml?search_first='+encodeURIC
 function judgeText(j){ return j.name?`${j.name}${j.parli?' (parli)':''} ${j.rank}`:String(j.rank); }
 function sessionText(s){
   if(s.raw) return s.raw;
-  return `${s.label}: ${s.judges.map(judgeText).join(', ')}`+(s.total!=null?` (total ${s.total})`:'')+(s.extra&&s.extra.length?`; parli ${s.extra.map(j=>j.name+' '+j.rank).join(', ')}`:'');
+  return `${s.label}: ${s.judges.map(judgeText).join(', ')}`+(s.total!=null?` (total ${s.total})`:'')+(s.extra&&s.extra.length?`; parli ${s.extra.map(j=>j.name+(j.rank!=null?' '+j.rank:'')).join(', ')}`:'');
 }
 // Judges more than 4 ranks apart in one session (not counting the parliamentarian).
 function splitInfo(s){
@@ -24,17 +24,26 @@ function judgeNode(j){
   a.title='Open '+(j.first?j.first+' ':'')+j.name+'\u2019s paradigm on Tabroom'; a.textContent=j.name; return a;
 }
 function chip(r){ const b=document.createElement('span'); b.className='jr-rk'; b.textContent=r; b.style.background=rankColor(r); return b; }
+const shortLabel=l=>l.replace(/^Session (\d+)$/,'S$1');
+// One judge: name and rank kept together so a line only ever breaks between judges.
+function pill(j,uncounted){
+  const p=document.createElement('span'); p.className='jr-pill'+(uncounted?' jr-unc':'')+(j.name?'':' jr-num');
+  if(j.parli||uncounted){ const m=document.createElement('span'); m.className='jr-p'; m.textContent='P'; m.title=uncounted?'Parliamentarian (not counted in the total)':'Parliamentarian'; p.appendChild(m); }
+  if(j.name) p.appendChild(judgeNode(j));
+  // A parliamentarian with no rank on record: the name alone.
+  if(j.rank!=null) p.appendChild(chip(j.rank)); else p.title='Parliamentarian: no rank on record for this session';
+  return p;
+}
 function fillCell(c, sessions){
   c.textContent=''; c.dataset.jrText=sessions.map(sessionText).join('\n');
   for(const s of sessions){
     const line=document.createElement('div'); line.className='jr-line';
     if(s.raw){ line.textContent=s.raw; c.appendChild(line); continue; }
-    line.append(s.label+': ');
-    s.judges.forEach((j,k)=>{ if(k) line.append(', '); if(j.name){ line.append(judgeNode(j)); line.append(j.parli?' (parli) ':' '); } line.append(chip(j.rank)); });
-    if(s.total!=null) line.append(` (total ${s.total})`);
-    if(s.extra&&s.extra.length){ line.append('; parli '); s.extra.forEach((j,k)=>{ if(k) line.append(', '); line.append(judgeNode(j),' ',chip(j.rank)); }); }
+    const l=document.createElement('span'); l.className='jr-sl'; l.textContent=shortLabel(s.label); l.title=s.label+(s.total!=null?`, total ${s.total}`:''); line.appendChild(l);
+    s.judges.forEach(j=>line.appendChild(pill(j,false)));
+    (s.extra||[]).forEach(j=>line.appendChild(pill(j,true)));
     const sp=splitInfo(s);
-    if(sp){ const b=document.createElement('span'); b.className='jr-split'; b.textContent='split'; b.title=`Judges disagreed: ranks from ${sp.lo} to ${sp.hi}`; line.append(' ',b); }
+    if(sp){ const b=document.createElement('span'); b.className='jr-split'; b.textContent='split'; b.title=`Judges disagreed: ranks from ${sp.lo} to ${sp.hi}`; line.appendChild(b); }
     c.appendChild(line);
   }
 }
@@ -43,18 +52,69 @@ function addCellStyles(){
   if(document.getElementById('judge-ranks-cell-style')) return;
   const st=document.createElement('style'); st.id='judge-ranks-cell-style';
   st.textContent=[
-    'td .jr-line{margin:1px 0;line-height:1.7;}',
-    'td .jr-rk{display:inline-block;min-width:1.6em;padding:0 4px;border-radius:3px;color:#1b1b1b;font-weight:600;text-align:center;line-height:1.4;}',
-    'td a.jr-judge{color:#1b365d;text-decoration:underline dotted;}',
-    'td a.jr-judge:hover{text-decoration:underline;}',
-    'td .jr-split{display:inline-block;padding:0 5px;border-radius:8px;background:#7a1f1f;color:#fff;font-size:11px;font-weight:600;line-height:1.5;}',
-    'td.jr-break{white-space:normal;min-width:140px;text-align:left;font-size:12px;}',
+    // A line's width is capped so the column wraps instead of squeezing the other columns.
+    '.jr-line{display:flex;flex-wrap:wrap;align-items:center;gap:3px 4px;max-width:340px;margin:3px 0;line-height:1.3;}',
+    // Tabroom breaks words anywhere (word-break:break-word), which let the table shrink School to one letter.
+    'table.jr-compact > * > tr > th, table.jr-compact > * > tr > td{word-break:normal;overflow-wrap:normal;}',
+    'table.jr-compact > thead > tr > th, table.jr-compact > thead > tr > th .tablesorter-header-inner{white-space:nowrap;word-break:normal;}',
+    '.jr-sl{min-width:2.1em;color:#5a6b7d;font-size:12px;font-weight:700;}',
+    '.jr-pill{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;padding:1px 1px 1px 6px;border:1px solid #d5dee8;border-radius:4px;background:#fff;font-size:12.5px;line-height:1.4;}',
+    '.jr-pill.jr-num{padding-left:1px;}',
+    '.jr-pill.jr-unc{border-style:dashed;}',
+    '.jr-rk{display:inline-block;min-width:1.7em;padding:0 4px;border-radius:3px;color:#1b1b1b;font-size:12px;font-weight:700;text-align:center;line-height:1.5;}',
+    '.jr-p{display:inline-block;padding:0 3px;border-radius:3px;background:#e7e1f6;color:#4b3a80;font-size:10px;font-weight:700;line-height:1.5;}',
+    'a.jr-judge{color:#1b365d;text-decoration:none;border-bottom:1px dotted #8a9bb0;}',
+    'a.jr-judge:hover{border-bottom-style:solid;}',
+    '.jr-split{display:inline-block;padding:0 6px;border-radius:8px;background:#8b2323;color:#fff;font-size:10.5px;font-weight:700;line-height:1.6;}',
+    '.jr-hide{display:none !important;}',
+    'td.jr-break{white-space:nowrap;text-align:left;font-size:12px;}',
     'td .jr-adv{display:inline-block;padding:1px 6px;border-radius:8px;background:#d6f0d6;color:#1d5a1d;font-weight:600;}',
-    'td .jr-miss{display:inline-block;padding:1px 6px;border-radius:8px;background:#fbe3c8;color:#7a3e00;font-weight:600;}'
+    'td .jr-miss{display:inline-block;padding:1px 6px;border-radius:8px;background:#fbe3c8;color:#7a3e00;font-weight:600;}',
+    '#judge-names-note .jr-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:5px;color:#555;}',
+    '#judge-names-note button.jr-mini{all:revert;margin-left:auto;padding:2px 9px;border:1px solid #b9a24f;border-radius:4px;background:#fff;color:#5a4a10;font:600 12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;cursor:pointer;}',
+    '#judge-names-note button.jr-mini:hover{background:#fff3c4;}'
   ].join('\n');
   document.head.appendChild(st);
 }
-function legendText(){ return 'Colors: green is a 1, red is a 9 or worse. "split" marks a session where judges were 5 or more ranks apart. Judge names link to their Tabroom paradigms.'; }
+// Tabroom's own rank columns (S1 J1, PARL...) repeat what the Judge ranks column shows, and so do the
+// tiebreakers after the first; State makes room. These are hidden once everyone's ranks are filled in.
+function rawColumns(hs){
+  const isJ=x=>/^(S\d+\s*J\d+|PARL|Parli|P)$/i.test(x);
+  const lastJ=Math.max(-1,...hs.map((x,i)=>isJ(x)?i:-1)); if(lastJ<0) return [];
+  const hide=hs.map((x,i)=>isJ(x)||x==='State'?i:-1).filter(i=>i>=0); let first=true;
+  hs.forEach((x,i)=>{ if(i<=lastJ||!x||/^(Ballots|Judge ranks|Break)$/i.test(x)) return; if(first){ first=false; return; } hide.push(i); });
+  return hide;
+}
+function headTexts(t){ return [...t.tHead.rows[0].cells].map(c=>c.classList.contains('jr-break')?'Break':c.textContent.trim()); }
+function compactColumns(on){
+  JR.compact=on; let any=false;
+  document.querySelectorAll('table').forEach(t=>{ if(!t.tHead||!t.tHead.rows[0]) return; const hs=headTexts(t);
+    if(!hs.some(x=>/^(Judge ranks|Ballots)$/.test(x))) return;
+    const hide=new Set(rawColumns(hs)); if(hide.size) any=true;
+    t.classList.toggle('jr-compact',on);
+    t.querySelectorAll('tr').forEach(r=>[...r.cells].forEach((c,i)=>c.classList.toggle('jr-hide',on&&hide.has(i)))); });
+  window.dispatchEvent(new Event('resize'));
+  return any;
+}
+// The note above the table: what happened, a color legend, and the switch for Tabroom's columns.
+function showNote(before,text){
+  addCellStyles();
+  const box=document.getElementById('judge-names-note')||document.createElement('div'); box.id='judge-names-note';
+  box.style.cssText='margin:8px 0;padding:8px 10px;background:#fff8e1;border:1px solid #e0c060;border-radius:4px;font-size:13px;line-height:1.4;';
+  box.textContent='';
+  const msg=document.createElement('div'); msg.textContent=text+' Reload the page to undo.'; box.appendChild(msg);
+  const lg=document.createElement('div'); lg.className='jr-legend';
+  lg.append('Ranks:'); [1,3,5,7].forEach(r=>lg.append(chip(r))); lg.append(chip('9+'));
+  const sp=document.createElement('span'); sp.className='jr-split'; sp.textContent='split';
+  const pm=document.createElement('span'); pm.className='jr-p'; pm.textContent='P';
+  lg.append('\u00b7',sp,'judges 5+ ranks apart \u00b7',pm,'parliamentarian (dashed: not counted) \u00b7 names open paradigms');
+  const hasRaw=[...document.querySelectorAll('table')].some(t=>t.tHead&&t.tHead.rows[0]&&rawColumns(headTexts(t)).length);
+  if(hasRaw){ const b=document.createElement('button'); b.type='button'; b.className='jr-mini';
+    const label=()=>{ b.textContent=JR.compact===false?'Hide extra Tabroom columns':'Show all Tabroom columns'; };
+    label(); b.addEventListener('click',()=>{ compactColumns(JR.compact===false); label(); }); lg.appendChild(b); }
+  box.appendChild(lg);
+  before.parentNode.insertBefore(box,before);
+}
 
 // ---- export: one line per judge's rank ----
 function exportRows(){
@@ -82,24 +142,49 @@ async function copyText(t){
 }
 
 // ---- judge view: how one judge ranked their chamber ----
+// How closely one judge's ranks followed the rest of the chamber: for each person they ranked, their rank
+// against the average of every other judge's (parli included) rank for that person in that session.
+function agreement(e){
+  const pts=e.rows.filter(r=>Number.isFinite(+r.rank)&&r.otherRanks.length).map(r=>[+r.rank,r.otherRanks.reduce((a,b)=>a+b,0)/r.otherRanks.length]);
+  if(pts.length<3) return null;
+  const n=pts.length, mx=pts.reduce((a,p)=>a+p[0],0)/n, my=pts.reduce((a,p)=>a+p[1],0)/n;
+  let sxy=0,sxx=0,syy=0; pts.forEach(([x,y])=>{sxy+=(x-mx)*(y-my); sxx+=(x-mx)**2; syy+=(y-my)**2;});
+  return {r:sxx&&syy?sxy/Math.sqrt(sxx*syy):null, diff:pts.reduce((a,[x,y])=>a+Math.abs(x-y),0)/n, n};
+}
+function agreeWord(r){ return r==null?'n/a':r>=0.7?'strong':r>=0.4?'moderate':r>=0.1?'weak':'disagreed'; }
+function agreeText(a){ return a&&a.r!=null?`${a.r.toFixed(2)} (${agreeWord(a.r)})`:'not enough ranks'; }
+// Every named judge, grouped by chamber. A judge sits in one chamber per session, so judges who ranked the
+// same person in the same session were in the same chamber: that groups them whatever way the page splits
+// its tables (by chamber at Glenbrooks, by placing on most Final Places pages).
 function judgeIndex(){
-  const multi=new Set([...JR.byRow.values()].map(r=>r.table)).size>1, idx={};
-  for(const [row,rec] of JR.byRow){ if(!row.isConnected) continue;
+  const idx={}, parent={}; let ord=0;
+  const find=k=>parent[k]===k?k:(parent[k]=find(parent[k]));
+  const rows=[...JR.byRow].filter(([row])=>row.isConnected).sort(([a],[b])=>a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1);
+  for(const [,rec] of rows){
     for(const s of rec.sessions){ if(s.raw) continue;
       const all=[...s.judges.map(j=>({...j})),...(s.extra||[]).map(j=>({...j,parli:true,uncounted:true}))];
-      all.forEach((j,k)=>{ if(!plainName(j.name)) return;
-        // The round results pages say which chamber each row was in; otherwise one table per chamber.
-        const ch=s.chamber?'c'+s.chamber:multi?'t'+rec.table:'';
-        const no=s.chamber?+s.chamber.split('-')[1]+1:multi?rec.table+1:null;
-        const key=[s.label,j.name,j.parli?'P':'',ch].join('|');
-        const e=idx[key]||(idx[key]={key,name:j.name,first:j.first,parli:j.parli,uncounted:!!j.uncounted,label:s.label,chamber:ch,chamberNo:no,rows:[]});
-        e.rows.push({entry:rec.entry,school:rec.school,rank:j.rank,total:s.total,others:all.filter((o,m)=>m!==k).map(o=>(o.name&&o.name!=='?'?o.name+' ':'')+o.rank)});
-      }); }
+      const keys=[];
+      all.forEach((j,k)=>{ if(!plainName(j.name)||j.rank==null) return;
+        const key=[s.label,j.name,(j.first||'').charAt(0),j.parli?'P':'',s.chamber||''].join('|');
+        if(!parent[key]) parent[key]=key;
+        const e=idx[key]||(idx[key]={key,name:j.name,first:j.first,parli:j.parli,uncounted:!!j.uncounted,label:s.label,known:s.chamber,chName:s.chamberName,ord:ord++,rows:[]});
+        const others=all.filter((o,m)=>m!==k);
+        e.rows.push({entry:rec.entry,school:rec.school,rank:j.rank,total:s.total,others:others.map(o=>(o.name&&o.name!=='?'?o.name+' ':'')+o.rank),otherRanks:others.map(o=>+o.rank).filter(Number.isFinite)});
+        keys.push(key); });
+      keys.slice(1).forEach(k=>{ const a=find(keys[0]), b=find(k); if(a!==b) parent[b]=a; });
+    }
   }
+  const groups={}; Object.values(idx).forEach(e=>{ const g=find(e.key); (groups[g]=groups[g]||[]).push(e); });
+  const bySession={}; Object.values(groups).forEach(g=>{ g.ord=Math.min(...g.map(e=>e.ord)); (bySession[g[0].label]=bySession[g[0].label]||[]).push(g); });
+  Object.values(bySession).forEach(gs=>{ gs.sort((a,b)=>a.ord-b.ord); let n=0;
+    gs.forEach(g=>{ const known=g.find(e=>e.known)?.known, nm=g.find(e=>e.chName)?.chName;
+      const no=known?+known.split('-')[1]+1:++n;
+      const label=nm||'chamber '+no;
+      g.forEach(e=>{ e.chamberNo=no; e.chamberLabel=label; e.group=g; e.agree=agreement(e); }); }); });
   const order=l=>{const n=+(l.match(/\d+/)||[0])[0]; return /final/i.test(l)?999:/sem/i.test(l)?998:/qtr|quarter/i.test(l)?997:/octo/i.test(l)?996:n;};
-  return Object.values(idx).sort((a,b)=>order(a.label)-order(b.label)||(a.chamberNo||0)-(b.chamberNo||0)||a.name.localeCompare(b.name));
+  return Object.values(idx).sort((a,b)=>order(a.label)-order(b.label)||a.group.ord-b.group.ord||(a.parli?1:0)-(b.parli?1:0)||a.name.localeCompare(b.name));
 }
-function judgeLabel(e){ return `${e.name}${e.parli?' (parli)':''}, ${e.label}${e.chamberNo?', chamber '+e.chamberNo:''}`; }
+function judgeLabel(e){ return `${e.name}${e.parli?' (parli)':''}, ${e.label}, ${e.chamberLabel}`; }
 function showJudgePanel(anchor){
   const list=judgeIndex();
   let p=document.getElementById('judge-ranks-panel');
@@ -108,11 +193,20 @@ function showJudgePanel(anchor){
   p.innerHTML='<div class="jr-ptop"><span class="jr-label">How one judge ranked their chamber:</span><select></select><button type="button" class="jr-btn jr-light" data-a="close">Close</button></div><div class="jr-pbody"></div>';
   const sel=p.querySelector('select'), body=p.querySelector('.jr-pbody');
   let lastGroup=null, og=null;
-  list.forEach((e,i)=>{ const g=e.label+(e.chamberNo?', chamber '+e.chamberNo:''); if(g!==lastGroup){ og=document.createElement('optgroup'); og.label=g; sel.appendChild(og); lastGroup=g; }
-    const o=document.createElement('option'); o.value=i; o.textContent=e.name+(e.parli?' (parli)':'')+' ('+e.rows.length+' ranked)'; og.appendChild(o); });
+  list.forEach((e,i)=>{ const g=e.label+', '+e.chamberLabel+' ('+e.group.filter(x=>!x.parli).map(x=>x.name).sort().join(', ')+')';
+    if(e.group!==lastGroup){ og=document.createElement('optgroup'); og.label=g; sel.appendChild(og); lastGroup=e.group; }
+    const o=document.createElement('option'); o.value=i; o.textContent=e.name+(e.parli?' (parli)':'')+' \u00b7 '+e.rows.length+' ranked'+(e.agree&&e.agree.r!=null?' \u00b7 agreement '+e.agree.r.toFixed(2):''); og.appendChild(o); });
   const draw=()=>{ const e=list[+sel.value]; body.textContent='';
     const h=document.createElement('div'); h.className='jr-phead'; h.append(judgeLabel(e)+'. ');
     const a=judgeNode(e); a.textContent='Paradigm'; h.append(a); body.appendChild(h);
+    // How each judge in this chamber lined up with the others.
+    const ag=document.createElement('table'); ag.className='jr-ptable jr-agree';
+    ag.innerHTML='<thead><tr><th>Judge</th><th title="Correlation between this judge\u2019s ranks and the average of the other judges\u2019 ranks for the same people: 1 is perfect agreement, 0 is none, below 0 is the opposite order">Agreement with the others</th><th title="On average, how many ranks this judge was from the other judges\u2019 average for the same person">Ranks off, on average</th><th>People</th></tr></thead><tbody></tbody>';
+    e.group.slice().sort((x,y)=>(y.agree?.r??-9)-(x.agree?.r??-9)).forEach(x=>{ const tr=document.createElement('tr'); if(x===e) tr.className='jr-sel';
+      [x.name+(x.parli?' (parli)':''),agreeText(x.agree),x.agree?x.agree.diff.toFixed(1):'',String(x.rows.length)].forEach(v=>{const c=document.createElement('td'); c.textContent=v; tr.appendChild(c);}); ag.tBodies[0].appendChild(tr); });
+    const cap=document.createElement('div'); cap.className='jr-psub'; cap.textContent='How closely each judge in this chamber agreed with the rest (hover the headings for how it\u2019s worked out):';
+    body.append(cap,ag);
+    const cap2=document.createElement('div'); cap2.className='jr-psub'; cap2.textContent=`${e.name}\u2019s ranks:`; body.appendChild(cap2);
     const t=document.createElement('table'); t.className='jr-ptable';
     t.innerHTML='<thead><tr><th>Rank</th><th>Entry</th><th>School</th><th>Other judges</th><th>Session total</th></tr></thead><tbody></tbody>';
     e.rows.slice().sort((x,y)=>x.rank-y.rank||x.entry.localeCompare(y.entry)).forEach(r=>{
@@ -128,15 +222,21 @@ function showJudgePanel(anchor){
 // ---- who advanced: compares this results page with the next round's results ----
 const LEVELS=[[/octo/i,1],[/quarter|qtr/i,2],[/semi/i,3],[/final/i,4]];
 function levelOf(label){ if(/place|bid|speaker|award|qualif/i.test(label)) return -1; for(const [re,n] of LEVELS) if(re.test(label)) return n; return /prelim|session|round|chamber/i.test(label)?0:-1; }
-async function breakInfo(P,tid){
-  const nn=t=>(t||'').replace(/\s+/g,' ').trim().toLowerCase();
-  let links=[...document.querySelectorAll('a[href*="event_results.mhtml"]')].map(a=>({label:a.textContent.replace(/\s+/g,' ').trim(),url:new URL(a.getAttribute('href'),location.href)}));
+// Whether this page has a next round to compare with, read from the sidebar's results links.
+function breakCheck(){
+  const links=[...document.querySelectorAll('a[href*="event_results.mhtml"]')].map(a=>({label:a.textContent.replace(/\s+/g,' ').trim(),url:new URL(a.getAttribute('href'),location.href)}));
   const here=new URLSearchParams(location.search).get('result_id');
   const cur=links.find(l=>l.url.searchParams.get('result_id')===here)?.label||[...document.querySelectorAll('h4,h5')].map(h=>h.textContent.trim()).find(t=>/results/i.test(t))||'';
   const lv=levelOf(cur);
   if(lv<0) return {error:`This page (${cur||'unknown results'}) isn't a round of chambers, so there's no next round to compare with.`};
   const next=links.filter(l=>levelOf(l.label)>lv).sort((a,b)=>levelOf(a.label)-levelOf(b.label))[0];
   if(!next) return {error:lv===4?'These are the finals, so nobody advances from here.':'This tournament hasn\u2019t posted results for the next round, so I can\u2019t tell who advanced.'};
+  return {cur,next};
+}
+async function breakInfo(P,tid){
+  const nn=t=>(t||'').replace(/\s+/g,' ').trim().toLowerCase();
+  const ck=breakCheck(); if(ck.error) return ck;
+  const {cur,next}=ck;
   const d=(await P(next.url.pathname+next.url.search)).doc;
   const adv=new Set();
   d.querySelectorAll('table').forEach(t=>{ const h=t.tHead&&t.tHead.rows[0]; if(!h) return; const i=[...h.cells].findIndex(c=>c.textContent.trim()==='Entry'); if(i<0) return;
