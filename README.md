@@ -31,6 +31,10 @@ This extension adds a bar above the results table:
 - **Judges across tournaments:** each time you use "Show for everyone", every judge's numbers on that page are
   saved: people ranked, agreement with the rest of the chamber, and whether they were the parliamentarian.
   "By judge" and "My season" show each judge's record across all the tournaments you've opened.
+- **Your whole season in one click:** on your Tabroom "Competitor Records" page (Tabroom's home link takes you
+  there), "Add all Congress tournaments" reads your ballots for every Congress tournament you've entered and saves
+  which judge gave you which rank. Opening one tournament's ballots page saves that one by itself. These pages don't
+  show your place or how judges ranked the rest of the chamber; opening the tournament's results page later adds those.
 - **Compare two people:** in "My season", pick any two tracked people to see their numbers side by side
   (average rank, 1st-place ranks, best place), the tournaments both went to, every session they were in the same
   chamber with who each judge ranked higher, and the judges both have had.

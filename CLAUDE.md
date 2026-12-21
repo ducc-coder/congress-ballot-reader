@@ -22,6 +22,14 @@ competitor each rank on Tabroom results pages (`/index/tourn/results/event_resul
   "Ch.|Location|Judges|Entries" table; debate pairings are left alone), using My season's saved data, and the paradigm
   preview shown on hover over any `a.jr-judge` link (`paradigmPreview` reads `div.paradigm` as plain text, never
   Tabroom's HTML; a search with several matches says so instead of guessing).
+- `src/records.js` (extension only): My season from the signed-in competitor's own record. On one tournament's
+  ballots page (`/user/student/history.mhtml`, a "Round|Start|Room|Chamber|Chart|Judges & Results" table per Congress
+  event; judge "Last, First" in a `title`, then a `title="Rank"` element; no rank = presided) it saves that tournament
+  (automatically when `auto` is on). On the records list (`/user/student/index.mhtml`, one table per student_id,
+  plus header-only sticky copies) "Add all" loads each Congress tournament's ballots page through `pageGetter`.
+  Imported tournaments are marked `from:'ballots'`; `seasonSave` drops the mark when a results page saves the same
+  tournament, so an import never overwrites results-page data. Tabroom labels sessions the same way on both
+  ("Session 2", "Rd4"), so they merge by label.
 - `src/ui.js`: the bar above the table and the per-row "Judge ranks" buttons (`initBar`). On round results pages
   (`round_results.mhtml`, also in the manifest) `roundsInit` offers "Show every session in one table": it builds a
   table with an Entry column from every posted session, then runs `initBar` on it, so run()'s no-Ballots path fills it.

@@ -1,6 +1,6 @@
 # Privacy policy: Congress Ballot Reader for Tabroom
 
-Effective December 20, 2026.
+Effective December 20, 2026. Updated for version 1.1.0.
 
 Congress Ballot Reader is a browser extension that shows which judge gave each Congressional Debate competitor each
 rank on Tabroom.com. This policy covers what it reads, what it keeps, and where that goes.
@@ -11,7 +11,8 @@ shows no ads. Everything it saves stays in your own browser.
 
 ## What it reads
 - **Tabroom pages you open.** It runs only on Tabroom results pages (`event_results.mhtml`), round results pages
-  (`round_results.mhtml`) and pairings pages (`postings/round.mhtml`).
+  (`round_results.mhtml`), pairings pages (`postings/round.mhtml`), and your own Tabroom record pages
+  (`user/student/index.mhtml` and `user/student/history.mhtml`, which list your tournaments and your ballots).
 - **Other Tabroom pages, when you ask.** When you click one of its buttons (or hover a judge's name for a paradigm
   preview), it loads other tabroom.com pages for the same tournament: round results, pairings, your own ballots,
   and judges' paradigm pages. These loads go only to tabroom.com, with your own Tabroom sign-in, the same as if you

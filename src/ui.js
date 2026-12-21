@@ -174,6 +174,8 @@ function roundsInit(){
     }catch(err){ status.textContent=isSignedOut(err)?err.message:'Something went wrong: '+err.message; e.target.disabled=false; }
   });
 }
-if(/\/postings\/round\.mhtml/.test(location.pathname)) prepInit();
+if(/\/user\/student\/history\.mhtml/.test(location.pathname)) historyInit();
+else if(/\/user\/student\/index\.mhtml/.test(location.pathname)) recordsInit();
+else if(/\/postings\/round\.mhtml/.test(location.pathname)) prepInit();
 else if(/round_results\.mhtml/.test(location.pathname)){ roundsInit(); initParadigmHover(); }
 else { initBar(); if(document.getElementById('judge-ranks-bar')){ addCellStyles(); fitTables(); initParadigmHover(); } }

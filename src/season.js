@@ -53,6 +53,8 @@ async function seasonSave(){
       if(old&&namedCount(old)>namedCount(x)) return;
       a.sessions[x.label]={judges:x.judges.map(j=>({name:j.name,first:j.first||'',rank:j.rank,parli:!!j.parli})),extra:(x.extra||[]).map(j=>({name:j.name,first:j.first||'',rank:j.rank})),total:x.total??null}; });
     if(/final places/i.test(t.result)){ const pl=placeOf(row); if(pl) a.place=pl; }
+    delete a.from;   // saved from a results page now, so a later ballots import won't overwrite it (records.js)
+    if(!a.school) a.school=rec.school;
     saved.push(rec.entry); }
   let judges=0;
   if(JR.full) for(const e of judgeIndex()){
@@ -160,7 +162,7 @@ async function showSeasonPanel(anchor){
   p.innerHTML=''; const redraw=()=>showSeasonPanel(anchor);
   const top=el('div','jr-ptop'); top.append(el('span','jr-label','My season'));
   const close=el('button','jr-btn jr-light','Close'); close.type='button'; close.addEventListener('click',()=>p.remove()); top.appendChild(close); p.appendChild(top);
-  p.appendChild(el('div','jr-pnote','Saved only in this browser, from the Tabroom results pages you open. Nothing is sent anywhere.'));
+  p.appendChild(el('div','jr-pnote','Saved only in this browser, from the Tabroom results pages and your own Tabroom record pages that you open. Nothing is sent anywhere.'));
   // Who is tracked
   const tr=el('div','jr-ptop jr-tracked'); tr.append(el('span',null,'Tracking:'));
   if(!s.tracked.length) tr.append(el('span','jr-pnote','nobody yet'));
@@ -173,7 +175,7 @@ async function showSeasonPanel(anchor){
   tr.append(inp,add); p.appendChild(tr);
   const auto=el('label','jr-auto'); const cb=el('input'); cb.type='checkbox'; cb.checked=s.auto;
   cb.addEventListener('change',async()=>{ const t=await seasonLoad(); t.auto=cb.checked; await seasonStore(t); });
-  auto.append(cb,' Fill in tracked people automatically when I open a results page they\u2019re on'); p.appendChild(auto);
+  auto.append(cb,' Fill in tracked people automatically when I open a results page they\u2019re on, and save my ballots when I open my own Tabroom record'); p.appendChild(auto);
   // Each tracked person's tournaments
   s.tracked.forEach(n=>{ const pp=s.people[normName(n)];
     p.appendChild(el('div','jr-phead',n));
