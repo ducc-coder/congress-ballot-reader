@@ -46,8 +46,8 @@ matched all 1,208 sessions.
 
 Useful for debaters reading their ballots after a tournament, and for coaches looking at how judges ranked a chamber.
 
-Privacy: it runs only on Tabroom results pages. It reads tabroom.com pages with your own sign-in and sends nothing
-anywhere else. "My season" is saved only in your browser's extension storage and never leaves your computer; you can
+Privacy: it runs only on Tabroom results and pairings pages. It reads tabroom.com pages with your own sign-in and
+sends nothing anywhere else. "My season" is saved only in your browser's extension storage and never leaves your computer; you can
 delete it from the panel at any time. Copies and CSV files stay on your computer.
 
 Not affiliated with Tabroom or the National Speech & Debate Association.
@@ -63,10 +63,19 @@ https://www.tabroom.com/index/tourn/results/round_results.mhtml* and
 https://www.tabroom.com/index/tourn/postings/round.mhtml* (pairings), and reads other tabroom.com result and
 paradigm pages from the same site.
 
+## Privacy policy URL
+https://github.com/ducc-coder/congress-ballot-reader/blob/main/PRIVACY.md
+
 ## Data use answers
 - Collects user data: No. Season data is stored only locally in chrome.storage.local and is never transmitted.
 - Sells or transfers data: No.
 
-## Images still needed
-- At least one screenshot, 1280x800 or 640x400: a Tabroom results page with the "Judge ranks" column filled in.
+## Images (store/images/)
+- Small promo tile, 440x280: promo-tile-440x280.png (done).
 - Icon: extension/icons/icon128.png (done).
+- Screenshots, 1280x800 (done). Every student and judge name is replaced with a made-up one, and the paradigm in
+  screenshot 3 is sample text:
+  1. screenshot-1-judge-ranks.png: "Show for everyone", every session from prelims to the final.
+  2. screenshot-2-by-judge.png: one chamber in each judge's order, with agreement.
+  3. screenshot-3-pairings-prep.png: judge prep marks and a paradigm preview.
+  4. screenshot-4-compare.png: My season, Compare two people.

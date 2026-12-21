@@ -67,6 +67,7 @@ On the TOC 2026 and Glenbrooks 2026 results pages, where Tabroom lists judge nam
 matching named the same judge for every rank in all 1,208 sessions.
 
 ## Still open
-- Chrome Web Store: needs a 1280x800 screenshot; listing text is in `store/STORE_LISTING.md`. Publishing is
+- Chrome Web Store: screenshots and promo
+  tile are in `store/images/` (listing text in `store/STORE_LISTING.md`), the privacy policy is `PRIVACY.md`. Publishing is
   done by the owner on their own developer account.
 - No license chosen yet.
