@@ -81,3 +81,6 @@ judge, who advanced, export, my season) are in the extension only.
 ## How it was checked
 On the TOC 2026 and Glenbrooks 2026 results pages, which list judge names in the Ballots column, the round-results
 matching gave the same judge for every rank in all 1,208 sessions.
+
+## License
+MIT. See [LICENSE](LICENSE).

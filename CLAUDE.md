@@ -70,4 +70,4 @@ matching named the same judge for every rank in all 1,208 sessions.
 - Chrome Web Store: screenshots and promo
   tile are in `store/images/` (listing text in `store/STORE_LISTING.md`), the privacy policy is `PRIVACY.md`. Publishing is
   done by the owner on their own developer account.
-- No license chosen yet.
+- License: MIT (`LICENSE`). The repo is public, so the privacy policy link in the listing works.
