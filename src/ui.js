@@ -7,7 +7,8 @@ function addBarStyles(){
       '#judge-ranks-bar,#judge-ranks-panel{all:initial;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:10px 0;padding:12px 14px;border:1px solid #c9d6e3;border-radius:6px;background:#f4f8fb;font:14px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:#1b365d;}',
       // Tabroom's column-resize handles are placed before the bar is added, so they overlap it; stay on top of them.
       '#judge-ranks-bar,#judge-ranks-panel{position:relative;z-index:20;}',
-      '#judge-ranks-bar *,#judge-ranks-panel *{all:revert;box-sizing:border-box;font:inherit;color:inherit;margin:0;}',
+      // Not inside icons: the reset would wipe an svg path's shape, which counts as a style.
+      '#judge-ranks-bar *:not(:where(svg,svg *)),#judge-ranks-panel *:not(:where(svg,svg *)){all:revert;box-sizing:border-box;font:inherit;color:inherit;margin:0;}',
       // Tabroom puts an empty ::after on every div (a clearfix); in a flex row it takes a slot and a gap of its own.
       '#judge-ranks-bar::after,#judge-ranks-bar div::after,#judge-ranks-panel::after,#judge-ranks-panel div::after{content:none !important;display:none !important;}',
       '#judge-ranks-bar .jr-label,#judge-ranks-panel .jr-label{font-weight:600;}',
@@ -43,6 +44,7 @@ function addBarStyles(){
       '#judge-ranks-panel .jr-close{margin-left:auto;}',
       '#judge-ranks-panel .jr-phead{margin:18px 0 6px;font-size:14px;font-weight:600;}',
       '#judge-ranks-panel a{color:#1b365d;text-decoration:underline;}',
+      '#judge-ranks-panel .jr-phead a{margin-left:8px;font-weight:400;}',
       // Lines between rows only; every table is as wide as the panel, so their edges line up.
       '#judge-ranks-panel table{width:100%;border-collapse:collapse;border:1px solid #d5dee8;background:#fff;font-size:13px;}',
       '#judge-ranks-panel th,#judge-ranks-panel td{padding:7px 10px;border:0;border-bottom:1px solid #e3e9f0;text-align:left;vertical-align:baseline;}',
@@ -65,6 +67,33 @@ function addBarStyles(){
       '#judge-ranks-panel tr.jr-sel td{background:#fff3c4;font-weight:600;}',
       '#judge-ranks-panel .jr-tracked{margin-top:10px;gap:6px 8px;font-size:13px;}',
       '#judge-ranks-panel .jr-chip{display:inline-flex;align-items:center;gap:2px;height:30px;padding:0 4px 0 10px;border:1px solid #b9c7d6;border-radius:15px;background:#fff;}',
+      '#judge-ranks-panel .jr-chip.jr-on{border-color:#1b365d;box-shadow:inset 0 0 0 1px #1b365d;}',
+      '#judge-ranks-panel .jr-who{padding:0;border:0;background:none;color:#1b365d;cursor:pointer;}',
+      '#judge-ranks-panel .jr-on .jr-who{font-weight:600;}',
+      // Results, Compare, Judges
+      '#judge-ranks-panel .jr-tabs{display:inline-flex;gap:4px;margin-left:6px;}',
+      '#judge-ranks-panel .jr-tab{padding:0 12px;border:0;border-radius:4px;background:none;color:#46586c;font-size:13px;font-weight:600;line-height:30px;cursor:pointer;}',
+      '#judge-ranks-panel .jr-tab:hover{background:#e8eef5;}',
+      '#judge-ranks-panel .jr-tab[aria-pressed="true"]{background:#dde7f2;color:#1b365d;}',
+      '#judge-ranks-panel .jr-pbody > .jr-ptop{margin:12px 0;}',
+      '#judge-ranks-panel .jr-more{margin-top:4px;}',
+      '#jr-career #judge-ranks-panel{margin:0;padding:16px 18px;background:#fff;}',
+      '#jr-career #judge-ranks-panel .jr-tabs{margin-left:0;}',
+      '#judge-ranks-panel input.jr-wide{flex:0 1 280px;width:auto;}',
+      '#judge-ranks-panel .jr-empty{margin:14px 0;font-size:13px;}',
+      // Feedback: a fold per tournament, then a block per judge.
+      '#judge-ranks-panel .jr-when{color:#5a6b7d;font-size:12px;font-weight:400;white-space:nowrap;}',
+      '#judge-ranks-panel .jr-fb{border-top:1px solid #d5dee8;}',
+      '#judge-ranks-panel .jr-fb > summary{padding:10px 2px;font-weight:600;cursor:pointer;}',
+      '#judge-ranks-panel .jr-fb > summary .jr-when{margin-left:10px;}',
+      '#judge-ranks-panel .jr-fcard{margin:0 0 20px 18px;}',
+      '#judge-ranks-panel .jr-fhead{display:flex;align-items:center;gap:6px;}',
+      '#judge-ranks-panel .jr-fhead .jr-sl{min-width:42px;}',
+      '#judge-ranks-panel .jr-fitem{margin:8px 0 0 48px;}',
+      '#judge-ranks-panel .jr-fmeta{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font-size:13px;}',
+      '#judge-ranks-panel .jr-fmeta b{font-weight:600;}',
+      '#judge-ranks-panel .jr-ftext{max-width:72ch;margin-top:2px;color:#2b3b4d;font-size:13.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;}',
+      '#judge-ranks-panel mark{background:#ffe58a;}',
       '#judge-ranks-panel .jr-x{padding:0 6px;border:0;background:none;color:#5a6b7d;font-weight:700;cursor:pointer;}',
       '#judge-ranks-panel .jr-x:hover{color:#8b2323;}',
       '#judge-ranks-panel input{width:190px;}',
@@ -120,7 +149,7 @@ function initBar(){
     +'<button type="button" class="jr-btn jr-light" data-a="judge" title="Pick a judge and see the order they ranked their chamber in">By judge</button>'
     // Only offered when the sidebar has a next round to compare with.
     +(breakCheck().error?'':'<button type="button" class="jr-btn jr-light" data-a="break" title="Mark who advanced to the next round, and how far everyone else was from the break">Who advanced?</button>')
-    +'<button type="button" class="jr-btn jr-light" data-a="season" title="Your results across tournaments, and every judge\u2019s record, saved in this browser only">My season</button>'
+    +'<button type="button" class="jr-btn jr-light" data-a="season" title="Your results across tournaments, and every judge\u2019s record, saved in this browser only">My career</button>'
     +'<span class="jr-share"><label class="jr-anon" title="Share a chamber without showing who everyone else is: other people become Competitor 1, 2\u2026 here and in copies. You and the people you track keep your names."><input type="checkbox" data-r="hide">Hide other names</label>'
     +'<button type="button" class="jr-btn jr-quiet" data-a="copy" title="Copy every judge\u2019s rank, one per line, to paste into Google Sheets or Excel">Copy for Sheets</button>'
     +'<button type="button" class="jr-btn jr-quiet" data-a="csv" title="Download every judge\u2019s rank as a CSV file">Download CSV</button></span>'
@@ -168,7 +197,7 @@ function initBar(){
       if(rows.length<2) return 'Nothing to copy yet.';
       if(await copyText(toTSV(rows))) return `Copied ${rows.length-1} ranks for Sheets or Excel.`;
       return `Your browser blocked copying, so I downloaded ${downloadCSV(rows)} instead.`; });
-    if(a==='season') return task('Opening your season\u2026',async()=>{ await showSeasonPanel(bar); return ' '; });
+    if(a==='season') return task('Opening My career\u2026',async()=>{ await showSeasonPanel(bar); return ' '; });
     if(a==='csv') return task('Loading…',async()=>{ await ensureAll(); const rows=exportRows(); if(rows.length<2) return 'Nothing to export yet.'; return `Downloaded ${downloadCSV(rows)} (${rows.length-1} ranks).`; });
   });
   // A small button next to every name shows that one person's judge ranks.
@@ -249,7 +278,8 @@ function roundsInit(){
     }catch(err){ status.textContent=isSignedOut(err)?err.message:'Something went wrong: '+err.message; e.target.disabled=false; }
   });
 }
-if(/\/user\/student\/history\.mhtml/.test(location.pathname)) historyInit();
+if(careerPage()) careerInit();
+else if(/\/user\/student\/history\.mhtml/.test(location.pathname)) historyInit();
 else if(/\/user\/student\/index\.mhtml/.test(location.pathname)) recordsInit();
 else if(/\/postings\/round\.mhtml/.test(location.pathname)) prepInit();
 else if(/round_results\.mhtml/.test(location.pathname)){ roundsInit(); initParadigmHover(); }

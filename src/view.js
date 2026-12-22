@@ -7,7 +7,7 @@ const JR=(window.__judgeRanksData=window.__judgeRanksData||{byRow:new Map(), ful
 function rankColor(r){ const v=Math.max(1,Math.min(9,+r||9)); return `hsl(${120-(v-1)*15},65%,84%)`; }
 const plainName=n=>!!n&&n!=='?'&&!/ or /.test(n);
 // Tabroom's paradigm search takes a first name or initial; one match opens that judge's paradigm.
-function paradigmURL(j){ return '/index/paradigm.mhtml?search_first='+encodeURIComponent((j.first||'').replace(/\.$/,''))+'&search_last='+encodeURIComponent(j.name); }
+function paradigmURL(j){ return 'https://www.tabroom.com/index/paradigm.mhtml?search_first='+encodeURIComponent((j.first||'').replace(/\.$/,''))+'&search_last='+encodeURIComponent(j.name); }
 function judgeText(j){ return j.name?`${j.name}${j.parli?' (parli)':''} ${j.rank}`:String(j.rank); }
 function sessionText(s){
   if(s.raw) return s.raw;
@@ -40,7 +40,7 @@ const sessionOrder=s=>[...s.judges.filter(j=>!j.parli).map(j=>({j,unc:false})),.
 function pill(j,uncounted){
   const p=document.createElement('span'); p.className='jr-pill'+(j.name?'':' jr-num')+(j.rank==null?' jr-norank':'');
   if(j.parli||uncounted){ const m=document.createElement('span'); m.className='jr-p'; m.textContent='P'; m.title=uncounted?'Parliamentarian (not counted in the total)':'Parliamentarian'; p.appendChild(m); }
-  if(j.name) p.appendChild(judgeNode(j));
+  if(j.name){ const n=document.createElement('span'); n.className='jr-nm'; n.appendChild(judgeNode(j)); p.appendChild(n); }
   // A parliamentarian with no rank on record: the name alone.
   if(j.rank!=null) p.appendChild(chip(j.rank)); else p.title='Parliamentarian: no rank on record for this session';
   return p;
@@ -67,35 +67,46 @@ function addCellStyles(){
   if(document.getElementById('judge-ranks-cell-style')) return;
   const st=document.createElement('style'); st.id='judge-ranks-cell-style';
   const rules=[
-    // A line's width is capped so the column wraps instead of squeezing the other columns.
+    // A line's width is capped so the column wraps instead of squeezing the other columns; useSpareWidth lifts the
+    // cap where the column came out wider anyway.
     '.jr-scroll{max-width:100%;overflow-x:auto;}',
     // One grid per cell, so every session's label sits in one column and every session's judges start at the same place.
     // The label column fits "Final" and "Qtr1", so judges start at the same place from row to row too.
-    '.jr-sessions{display:grid;grid-template-columns:minmax(42px,auto) 1fr;align-items:baseline;gap:4px 6px;max-width:390px;margin:3px 0;line-height:1.3;}',
+    '.jr-sessions{display:grid;grid-template-columns:minmax(42px,auto) 1fr;align-items:baseline;gap:4px 6px;max-width:max(390px,var(--jr-room,390px));margin:3px 0;line-height:1.3;}',
     // Tabroom gives every div an empty ::after (a clearfix), which would take a grid cell of its own.
     '.jr-line{display:contents;}', '.jr-line::before,.jr-line::after,.jr-sessions::after,.jr-sessions::before{content:none !important;display:none !important;}',
     '.jr-line.jr-raw{display:block;grid-column:1/-1;}',
-    '.jr-tags{display:flex;flex-wrap:wrap;align-items:center;gap:3px 4px;}',
+    '.jr-tags{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;}',
     // Tabroom breaks words anywhere (word-break:break-word), which let the table shrink School to one letter.
     'table.jr-compact > * > tr > th, table.jr-compact > * > tr > td{word-break:normal;overflow-wrap:normal;}',
     'table.jr-compact > thead > tr > th, table.jr-compact > thead > tr > th .tablesorter-header-inner{white-space:nowrap;word-break:normal;}',
     '.jr-sl{justify-self:start;padding:0 5px;border:1px solid transparent;border-radius:4px;color:#5a6b7d;font-size:12px;font-weight:700;line-height:1.6;white-space:nowrap;}',
-    '.jr-pill{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;padding:1px 1px 1px 6px;border:1px solid #d5dee8;border-radius:4px;background:#fff;font-size:12.5px;line-height:1.4;}',
-    '.jr-pill.jr-num{padding-left:1px;}',
-    '.jr-pill.jr-norank{padding-right:6px;}',
     '.jr-rk{display:inline-block;min-width:1.7em;padding:0 4px;border-radius:3px;color:#1b1b1b;font-size:12px;font-weight:700;text-align:center;line-height:1.5;}',
     '.jr-p{display:inline-block;padding:0 3px;border-radius:3px;background:#e7e1f6;color:#4b3a80;font-size:10px;font-weight:700;line-height:1.5;}',
+    // A judge's tag is one piece: P, name and rank fill its height edge to edge, with the same space on both sides of
+    // the name, so a tag without a rank or without a P is as tall and as evenly spaced as the rest.
+    '.jr-pill{display:inline-flex;align-items:stretch;overflow:hidden;white-space:nowrap;border:1px solid #cdd8e3;border-radius:4px;background:#fff;font-size:12.5px;line-height:20px;}',
+    // Each part centers its own text, so P, name, mark and rank share one middle line whatever their font size.
+    '.jr-pill .jr-nm,.jr-pill .jr-rk,.jr-pill .jr-p{display:flex;align-items:center;justify-content:center;height:20px;line-height:20px;}',
+    '.jr-pill .jr-nm{gap:4px;padding:0 7px;}',
+    '.jr-pill .jr-rk{min-width:24px;padding:0 3px;border-radius:0;}',
+    '.jr-pill .jr-p{min-width:16px;padding:0 1px;border-radius:0;}',
     // An underline drawn as text, not a border: Tabroom's tall line height left a border hanging far below the name.
     'a.jr-judge{color:#1b365d;text-decoration:underline dotted #8a9bb0 1px;text-underline-offset:2px;}',
     // Inside a tag the box already marks the name, so the underline waits for the mouse.
-    '.jr-pill a.jr-judge{text-decoration:none;}',
+    // Tabroom pads every link by 3px and makes it a block, which made tags taller than their rank.
+    '.jr-pill a.jr-judge{display:block;margin:0;padding:0;border:0;line-height:20px;text-decoration:none;}',
     'a.jr-judge:hover,a.jr-judge:focus-visible,.jr-pill a.jr-judge:hover,.jr-pill a.jr-judge:focus-visible{text-decoration:underline solid #1b365d 1px;}',
     // Outlined, not filled: filled colors mean ranks.
     '.jr-sl.jr-sl-split{border-color:#8b2323;background:#fff;color:#8b2323;}',
     // Once a row shows its ranks, its own Ranks button has nothing left to do.
     'tr:has(.jr-sessions) button.jr-row.jr-row{display:none;}',
     '.jr-hide{display:none !important;}',
-    '.jr-seen{margin:0 3px 0 -1px;color:#6b4fbf;font-size:12px;font-weight:700;}',
+    '.jr-seen{display:inline-flex;align-items:center;color:#6b4fbf;}',
+    '.jr-prep .jr-rk{vertical-align:baseline;}',
+    '.jr-prep .jr-seen,#judge-ranks-bar .jr-seen{vertical-align:-1px;}',
+    '#judge-ranks-bar .jr-seen{display:inline-flex;color:#6b4fbf;}',
+    '.jr-seen svg,#judge-ranks-bar .jr-seen svg{display:block;width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}',
     'td.jr-break{white-space:nowrap;text-align:left;font-size:12px;}',
     'td .jr-adv{display:inline-block;padding:1px 6px;border-radius:8px;background:#d6f0d6;color:#1d5a1d;font-weight:600;}',
     'td .jr-miss{display:inline-block;padding:1px 6px;border-radius:8px;background:#fbe3c8;color:#7a3e00;font-weight:600;}',
@@ -105,8 +116,19 @@ function addCellStyles(){
     '#judge-names-note button.jr-mini:hover{background:#fff3c4;}'
   ];
   // The bar's panels reset every style inside them (against Tabroom's CSS), so repeat the tag styles there.
-  st.textContent=rules.concat(rules.filter(r=>/^(\.|a\.)jr-/.test(r)).map(r=>'#judge-ranks-panel '+r)).join('\n');
+  st.textContent=rules.concat(rules.filter(r=>/^(\.|a\.)jr-/.test(r)).map(r=>{ const i=r.indexOf('{');
+    // Every selector in a list needs the prefix, not just the first.
+    return r.slice(0,i).split(',').map(x=>x.startsWith('#')?x:'#judge-ranks-panel '+x).join(',')+r.slice(i); })).join('\n');
   document.head.appendChild(st);
+  window.addEventListener('resize',useSpareWidth);
+}
+// Lets judge tags use the column's real width. Measured with the cap on, so it never takes room from other columns.
+function useSpareWidth(){
+  const tables=[...document.querySelectorAll('table')].filter(t=>t.querySelector('td > .jr-sessions')&&!t.closest('#judge-ranks-panel'));
+  tables.forEach(t=>t.style.removeProperty('--jr-room'));
+  const room=tables.map(t=>{ const c=t.querySelector('td > .jr-sessions').parentNode, cs=getComputedStyle(c);
+    return Math.floor(c.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)); });
+  tables.forEach((t,i)=>{ if(room[i]>390) t.style.setProperty('--jr-room',room[i]+'px'); });
 }
 // Tabroom's own rank columns (S1 J1, PARL...) repeat what the Judge ranks column shows, and so do the
 // tiebreakers after the first; State makes room. These are hidden once everyone's ranks are filled in.
@@ -283,7 +305,7 @@ function showJudgePanel(anchor){
     body.appendChild(t);
     (e.noRank?[...e.noRank]:[]).forEach(k=>{ const [nm,P]=k.split('|'); const d=document.createElement('div'); d.className='jr-pnote';
       d.textContent=`${nm} ${P?'was the parliamentarian and ':''}gave no ranks in this session.`; body.appendChild(d); });
-    const n=document.createElement('div'); n.className='jr-pnote'; n.textContent=e.uncounted?'This parliamentarian\u2019s ranks aren\u2019t counted in the session totals.':'Only people whose ranks from this judge could be named are listed.'; body.appendChild(n); };
+    const n=document.createElement('div'); n.className='jr-pnote'; n.textContent=e.uncounted?'This parliamentarian\u2019s ranks aren\u2019t counted in the session totals.':'This lists only the people we know had this judge.'; body.appendChild(n); };
   sel.addEventListener('change',draw);
   p.querySelector('[data-a="close"]').addEventListener('click',()=>p.remove());
   draw(); p.scrollIntoView({block:'nearest'});

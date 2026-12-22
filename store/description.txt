@@ -11,14 +11,15 @@ Before a round:
 - Judge prep: on a Congress pairings page, your chamber is highlighted, and judges you've had before show the ranks they gave you.
 - Paradigm preview: hover a judge's name to read their paradigm.
 
-Across the season:
-- My season: your ranks and judges from every tournament, added in one click from your Tabroom record.
+Across your career:
+- My career: your ranks and judges from every tournament, added in one click from your Tabroom record.
+- Every judge's feedback in one place: search what they wrote, speech by speech. Open it any time from the toolbar icon.
 - Compare two people side by side.
 
 Tested on TOC and Glenbrooks results: it named the right judge in all 1,208 sessions.
 
 Using it kindly: other people's ranks are there to help you learn what judges reward. Please don't post them with names attached.
 
-Privacy: runs only on Tabroom, with your own sign-in, and sends nothing anywhere. Your season is saved only in your browser.
+Privacy: runs only on Tabroom, with your own sign-in, and sends nothing anywhere. Your career is saved only in your browser.
 
 Not affiliated with Tabroom or the National Speech & Debate Association.

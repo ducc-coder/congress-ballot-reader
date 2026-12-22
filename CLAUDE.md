@@ -12,17 +12,27 @@ competitor each rank on Tabroom results pages (`/index/tourn/results/event_resul
   column (`breakInfo`, `drawBreak`) and the export (`exportRows`). `JR.byRow` keeps each filled row's data.
 - `src/glue.js`: `run({only, say, scroll})` fills the "Judge ranks" column; `only` is a name or a Set (a team). `entryText()` reads a name without
   the extension's own row button.
-- `src/season.js` (extension only, not in the snippet): "My season". Saves tracked people's sessions and every judge's
+- `src/season.js` (extension only, not in the snippet): "My career", which spans every year (it was
+  "My season" before 1.1.2; the code and the storage key still say season, so saved data carries over). Saves tracked people's sessions and every judge's
   per-session numbers to `chrome.storage.local` (`seasonSave`, run after every bar action), marks judges a tracked
   person had before (↺), the season panel, and the judge history line in "By judge" (`JR.judgeExtra`). The signed-in
   competitor (`JR.me`, from glue.js) is tracked automatically unless they untrack themselves.
+  The panel has tabs (`seasonResults`, `seasonFeedback`, `seasonCompare`, `seasonJudges`) and shows one tracked person at a time;
+  long tables show their first rows with a "Show all" button (`cutTable`). Tournaments are newest first (`byNewest`),
+  by `date`, which only the records list page has: `recordsInit` fills it in for tournaments already saved. `seen` is
+  only when a page was last opened.
   The panel's Compare section (`compareSection`) works only from saved data: two people were in the same chamber when
   they have the same tournament and session with a judge in common.
+- `src/feedback.js` (extension only): judges' comments, read from the hidden `tr.feedback` under each session on the
+  ballots page and saved as plain text in `at[tid].feedback`, the Feedback tab, and the My career page (`careerInit`).
+  `extension/career.html` loads the same `content.js`; `careerPage()` tells it apart. It's the options page, opened by
+  the toolbar icon through `openOptionsPage`. It can't read Tabroom itself (no host permission), so "Update from
+  Tabroom" opens the records list with `#congress-update`, which starts "Add all".
 - `src/prep.js` (extension only): judge prep on Congress pairings pages (`/index/tourn/postings/round.mhtml`, a
-  "Ch.|Location|Judges|Entries" table; debate pairings are left alone), using My season's saved data, and the paradigm
+  "Ch.|Location|Judges|Entries" table; debate pairings are left alone), using My career's saved data, and the paradigm
   preview shown on hover over any `a.jr-judge` link (`paradigmPreview` reads `div.paradigm` as plain text, never
   Tabroom's HTML; a search with several matches says so instead of guessing).
-- `src/records.js` (extension only): My season from the signed-in competitor's own record. On one tournament's
+- `src/records.js` (extension only): My career from the signed-in competitor's own record. On one tournament's
   ballots page (`/user/student/history.mhtml`, a "Round|Start|Room|Chamber|Chart|Judges & Results" table per Congress
   event; judge "Last, First" in a `title`, then a `title="Rank"` element; no rank = presided) it saves that tournament
   (automatically when `auto` is on). On the records list (`/user/student/index.mhtml`, one table per student_id,
@@ -39,6 +49,8 @@ competitor each rank on Tabroom results pages (`/index/tourn/results/event_resul
   with their one rank in the last (Princeton 2025). `markParli` (run in `seasonLoad`) marks that rank as the parli's.
   Sessions are listed in round order (`roundCmp` in view.js: prelims by number, then octos, quarters, semis, final),
   and each session draws the parliamentarian last (`sessionOrder`, which `seasonMark` also uses to find each tag).
+  Many results pages leave the parliamentarian out of sessions they gave no rank in, so whenever two copies of a session
+  meet (import, results page, dedupe), `addPresiders` keeps who presided from both.
   Judges with ranks but no name (`plainName` false) are skipped by these checks.
 - `src/ui.js`: the bar above the table and the per-row "Ranks" buttons (`initBar`). "Hide other names"
   (`applyHide`) swaps names and schools in the page for aliases (`shownName`/`shownSchool` in view.js, also used by
@@ -46,7 +58,7 @@ competitor each rank on Tabroom results pages (`/index/tourn/results/event_resul
   is `jr-anon`: `jr-hide` is already taken by the compact-table column hiding. On round results pages
   (`round_results.mhtml`, also in the manifest) `roundsInit` offers "Show every session in one table": it builds a
   table with an Entry column from every posted session, then runs `initBar` on it, so run()'s no-Ballots path fills it.
-- `extension/background.js` and `extension/welcome.html` (+ `welcome.jpg`, cropped from store screenshot 1): written
+- `extension/background.js`, `extension/career.html` and `extension/welcome.html` (+ `welcome.jpg`, cropped from store screenshot 1): written
   by hand, not built. The service worker opens the how-to page once on a new install (not on updates). It needs no
   permission: `chrome.tabs.create` works without "tabs".
 - `build.sh`: rebuilds `extension/content.js` and `snippet/judge-ranks-snippet.js` from `src/`. Never edit those
@@ -59,6 +71,10 @@ competitor each rank on Tabroom results pages (`/index/tourn/results/event_resul
 - Session labels have a fixed minimum width, so the judge tags start at the same place in every row.
 - Tabroom puts an empty `::after` on every div, which takes a slot in flex and grid rows; `addBarStyles` turns it off
   inside the bar and panel.
+- A judge's tag (`pill`) is one piece: P, name and rank fill its height, 7px on both sides of the name, 22px tall with or
+  without a rank, each part centered on its own. The "had before" mark is a drawn icon (`againMark`), since fonts place
+  the ↺ character at different heights. Tabroom pads every link by 3px and makes it a block; the tag's link resets that.
+- Judge tags wrap at 390px so they don't squeeze other columns; `useSpareWidth` raises that where the column is wider.
 - A missing rank is `null`, and `+null` is 0: check with `isRank` (season.js) before doing math on a rank.
 
 ## Working on it

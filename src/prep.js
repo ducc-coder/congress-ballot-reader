@@ -1,6 +1,6 @@
 // ---- judge prep on pairings pages, and paradigm previews (extension only) ----
 // Pairings pages (/index/tourn/postings/round.mhtml) list each chamber's judges by full name ("Thomas Parker"), the
-// parliamentarian marked with a gavel icon, and the chamber's entries. Using what "My season" saved from results pages,
+// parliamentarian marked with a gavel icon, and the chamber's entries. Using what "My career" saved from results pages,
 // each judge a tracked person has had before gets a line with their ranks from that judge and the judge's usual
 // agreement, and the tracked people's chambers are highlighted.
 
@@ -102,13 +102,13 @@ async function prepInit(){
       if(!s) return;
       const sum=judgeSummary(s,j,null), mineR=tracked.map(p=>({p,rs:ranksFrom(s,p,j)})).filter(x=>x.rs.length);
       const bits=[];
-      mineR.forEach(({p,rs})=>bits.push([p.split(' ')[0]+' ',...foldParli(rs).flatMap(x=>[chip(x.rank??'\u2013'),' '])]));
+      mineR.forEach(({p,rs})=>bits.push([p.split(' ')[0]+' ',...foldParli(rs).flatMap((x,i)=>[...(i?[' ']:[]),chip(x.rank??'\u2013')])]));
       if(sum&&sum.r!=null) bits.push(`${AGREE_SHORT[agreeWord(sum.r)]} (${sum.rSessions} sessions)`);
       if(sum&&sum.parli&&!parli) bits.push('parli \u00d7'+sum.parli);
       // Only judges with something to say get a line (a tracked person's ranks, or how they usually rank).
       if(!bits.length) return; known++;
       const line=document.createElement('span'); line.className='jr-prep';
-      line.append('\u21ba '); bits.forEach((b,i)=>line.append(...(i?[', ']:[]),...[].concat(b)));
+      line.append(againMark(),' '); bits.forEach((b,i)=>line.append(...(i?[', ']:[]),...[].concat(b)));
       const tip=[];
       mineR.forEach(({p,rs})=>{ const n=foldParli(rs).length; tip.push(`${p} had ${j.name} ${n} time${n>1?'s':''}: `+rankLines(s,rs,tid).join('; ')+'.'); });
       if(sum) tip.push(`Seen at ${sum.tourns.length} tournament${sum.tourns.length>1?'s':''} you've opened: ${sum.sessions} session${sum.sessions>1?'s':''}, ${sum.people} people ranked`+(sum.r!=null?`; ${agreePhrase(sum.r)}`:`; fewer than ${AGREE_MIN} sessions, so nothing yet on how they usually rank`)+(sum.parli?`, parliamentarian ${sum.parli} time${sum.parli>1?'s':''}`:'')+'.');
@@ -124,8 +124,9 @@ async function prepInit(){
     b.textContent=(tracked.length>1?m.names.join(', ')+': ':'')+'Go to chamber '+m.ch;
     b.addEventListener('click',()=>m.row.scrollIntoView({block:'center',behavior:'smooth'})); bar.appendChild(b); });
   const st=document.createElement('span'); st.className='jr-status';
-  st.textContent=!s||!Object.keys(s.tourns).length?'Hover a judge\u2019s name for their paradigm. Judges you\u2019ve had before get marked here once My season has saved some tournaments: open their results pages and click Show everyone.'
-    :(known?`\u21ba marks ${known} of these ${judgesN} judges: you\u2019ve seen their ranks before (hover for details). `:`None of these ${judgesN} judges are in your saved season yet. `)+'Hover a judge\u2019s name for their paradigm.';
+  st.textContent=!s||!Object.keys(s.tourns).length?'Hover a judge\u2019s name for their paradigm. Judges you\u2019ve had before get marked here once My career has saved some tournaments: open their results pages and click Show everyone.'
+    :(known?` marks ${known} of these ${judgesN} judges: you\u2019ve seen their ranks before (hover for details). `:`None of these ${judgesN} judges are in My career yet. `)+'Hover a judge\u2019s name for their paradigm.';
+  if(known) st.prepend(againMark());
   bar.appendChild(st);
   const at=t.closest('.jr-scroll')||t; at.parentNode.insertBefore(bar,at);
 }

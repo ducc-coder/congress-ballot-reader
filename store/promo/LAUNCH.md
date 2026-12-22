@@ -9,7 +9,7 @@ Demo: `store/promo/demo.gif` (800x560, 23 s, 600 KB; every name in it is made up
 Most Congress competitors hear about tools from a teammate, not from an ad. So: get a few people using it, make
 it easy for them to pass on, then post where the rest of the community already is.
 
-1. **Before posting anywhere:** have 1.1.2 live, so new users land on the how-to page and the season import
+1. **Before posting anywhere:** have 1.1.2 live, so new users land on the how-to page and the career import
    works. Check the store page on a phone.
 2. **Your team and close teams (now).** Team group chat first. Ask two or three teammates to try it on their own
    results and tell you what confused them. Fix that before the wider posts, then send it to friends on other teams.
@@ -52,7 +52,7 @@ It also:
 - Shows one judge's order for their chamber next to the other judges'
 - On pairings pages, reminds you which judges you've had before and how they ranked you, and shows a judge's
   paradigm when you hover their name
-- Keeps your season: one click on your Tabroom record saves every Congress tournament you've done
+- Keeps your whole career: one click on your Tabroom record saves every Congress tournament you've done
 - Copies your ranks to Google Sheets
 
 It's free, has no account or ads, and nothing leaves your browser. It only shows what's already on Tabroom for
@@ -98,7 +98,7 @@ made a free Chrome extension for Congress 🏛️
 on any Tabroom Congress results page it shows every judge's rank for the whole chamber, session by session, so you
 can see what each judge rewarded and where you landed in their order. before a round, it reminds you how your judges
 ranked you last time and shows their paradigm when you hover their name. one click on your Tabroom record saves your
-whole season.
+whole Congress career.
 
 free, no ads, no account, nothing leaves your browser. works in Chrome, Edge and Brave:
 https://chromewebstore.google.com/detail/congress-ballot-reader-fo/llanbjkcchojpnklenejdmanliefojbl

@@ -19,15 +19,16 @@ shows no ads. Everything it saves stays in your own browser.
   opened the pages yourself. It loads them one at a time and keeps them only until you leave the page.
 
 ## What it saves
-"My season" is saved in the extension's own storage in your browser (`chrome.storage.local`):
+"My career" (called "My season" before version 1.1.2) is saved in the extension's own storage in your browser (`chrome.storage.local`):
 - the names of the people you choose to track (you, automatically, unless you turn that off), and their places and
   judge ranks from the tournaments you open;
+- the feedback judges wrote to you on your own ballots, when you add tournaments from your own Tabroom record;
 - for each judge on a page where you used "Show for everyone": how many people they ranked, how closely their ranks
   agreed with the other judges', and whether they were the parliamentarian;
 - the names of those tournaments, and your settings.
 
 This data never leaves your computer. It is not synced to your Google account or to any server. You can delete all
-of it at any time with "Delete saved data" in the My season panel, and it is deleted when you remove the extension.
+of it at any time with "Delete saved data" in the My career panel, and it is deleted when you remove the extension.
 
 ## Copies and downloads
 "Copy for Sheets" puts the table on your clipboard, and "Download CSV" saves a file to your computer, only when you

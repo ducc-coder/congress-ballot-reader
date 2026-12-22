@@ -97,7 +97,7 @@ add(frame(s3, caption("Get ready for your judges before the round", "Hover a nam
 
 # 5. Compare
 s4 = img('screenshot-4-compare.png')
-add(frame(s4, caption("Track your season and compare", "Judges you've had before, head-to-head in the same chamber"), (50, 0, 890, 504)), 3200)
+add(frame(s4, caption("Track your career and compare", "Judges you've had before, head-to-head in the same chamber"), (50, 0, 890, 504)), 3200)
 
 # 6. End card
 title_card([("Congress Ballot Reader for Tabroom", 34, BOLD, WHITE),

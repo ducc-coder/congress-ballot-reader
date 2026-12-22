@@ -24,6 +24,13 @@
       "run_at": "document_idle"
     }
   ],
+  "action": {
+    "default_title": "My Congress career"
+  },
+  "options_ui": {
+    "page": "career.html",
+    "open_in_tab": true
+  },
   "background": {
     "service_worker": "background.js"
   },
