@@ -24,6 +24,11 @@ competitor each rank on Tabroom results pages (`/index/tourn/results/event_resul
   only when a page was last opened.
   The panel's Compare section (`makeComparison`) works only from saved data: two people were in the same chamber when
   they have the same tournament and session with a judge in common.
+  Every change to the saved data goes through `changeCareer(change)` (or `runSave` for deleting): it waits for its turn,
+  reads the newest copy, changes it and stores it. Never load and store separately: before 1.2.1, tabs saving at the same
+  time undid each other. The turns come from `background.js` (a `save-career` connection and a Web Lock), because
+  Tabroom tabs and the My career page are different sites and can't share a lock. A failed save throws an error with
+  `jrSaveFailed` and a message ready to show; `describeError` and `saveFromPanel` show it.
 - `src/feedback.js` (extension only): judges' comments, read from the hidden `tr.feedback` under each session on the
   ballots page and saved as plain text in `at[tournId].feedback`, the Feedback tab, and the My career page (`initCareerPage`).
   `extension/career.html` loads the same `content.js`; `getCareerPage()` tells it apart. It's the options page, opened by

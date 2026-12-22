@@ -194,8 +194,13 @@ async function initBallotsPage() {
 
   // This page gives no date (only "Sat 9:15 AM"), so the year is left for the records page to fill in.
   const save = async () => {
-    const career = await loadCareer();
-    const { sessionCount, ballotCount } = addBallotHistory(career, tournId, history, {});
+    let sessionCount = 0;
+    let ballotCount = 0;
+
+    const career = await changeCareer(latest => {
+      ({ sessionCount, ballotCount } = addBallotHistory(latest, tournId, history, {}));
+      return sessionCount + ballotCount > 0;
+    });
 
     if (!sessionCount && !ballotCount) {
       status.textContent = career.untracked.includes(normalizeName(history.person))
@@ -204,14 +209,23 @@ async function initBallotsPage() {
       return;
     }
 
-    await storeCareer(career);
     status.textContent = `Saved ${describeAdded(sessionCount, ballotCount)} to My career.`;
   };
 
-  const career = await loadCareer();
+  const trySaving = async () => {
+    try {
+      await save();
+      return true;
+    } catch (error) {
+      status.textContent = describeError(error);
+      return false;
+    }
+  };
 
-  if (career.auto) await save();
-  else {
+  const { auto } = await loadCareer();
+
+  // The button is also there to try again when the automatic save failed.
+  if (!auto || !(await trySaving())) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'jr-btn';
@@ -219,11 +233,7 @@ async function initBallotsPage() {
 
     button.addEventListener('click', async () => {
       button.disabled = true;
-      try {
-        await save();
-      } catch (error) {
-        status.textContent = 'Something went wrong: ' + error.message;
-      }
+      button.disabled = await trySaving();
     });
 
     bar.appendChild(button);
@@ -270,21 +280,20 @@ function initRecordsPage() {
   if (!tournaments.length) return;
 
   // This is the only page with tournament dates, so give them to the ones already saved.
-  loadCareer()
-    .then(career => {
-      let changed = 0;
+  // If it can't be saved, the next visit does it.
+  changeCareer(career => {
+    let changed = false;
 
-      tournaments.forEach(tournament => {
-        const info = career.tourns[tournament.tournId];
-        if (info && tournament.date && info.date !== tournament.date) {
-          info.date = tournament.date;
-          changed++;
-        }
-      });
+    tournaments.forEach(tournament => {
+      const info = career.tourns[tournament.tournId];
+      if (info && tournament.date && info.date !== tournament.date) {
+        info.date = tournament.date;
+        changed = true;
+      }
+    });
 
-      if (changed) return storeCareer(career);
-    })
-    .catch(() => {});
+    return changed;
+  }).catch(() => {});
 
   const { bar, status, openButton } = makeRecordsBar(tables[0], 'Congress ballots:');
   const button = document.createElement('button');
@@ -313,17 +322,20 @@ function initRecordsPage() {
           withoutRanks++;
           continue;
         }
-        const career = await loadCareer();
+        let sessionCount = 0;
+        let ballotCount = 0;
 
-        const { sessionCount, ballotCount } = addBallotHistory(
-          career,
-          tournament.tournId,
-          history,
-          tournament,
-        );
+        await changeCareer(career => {
+          ({ sessionCount, ballotCount } = addBallotHistory(
+            career,
+            tournament.tournId,
+            history,
+            tournament,
+          ));
+          return sessionCount + ballotCount > 0;
+        });
 
         if (sessionCount || ballotCount) {
-          await storeCareer(career);
           tournTotal++;
           sessionTotal += sessionCount;
           ballotTotal += ballotCount;
@@ -337,9 +349,7 @@ function initRecordsPage() {
         (withoutRanks ? ` ${withoutRanks} had no ranks posted.` : '');
       await showCareerPanel(bar);
     } catch (error) {
-      status.textContent = isSignedOut(error)
-        ? error.message
-        : 'Something went wrong: ' + error.message;
+      status.textContent = describeError(error);
       button.disabled = false;
     }
   });

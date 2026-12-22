@@ -2786,7 +2786,83 @@ async function loadCareer() {
   return career;
 }
 
-const storeCareer = career => chrome.storage.local.set({ [CAREER_KEY]: career });
+// Waits until no other tab is saving (background.js hands out the turns). Returns the function that ends the turn.
+const TURN_TIMEOUT = 10000;
+
+function waitForTurn() {
+  if (!chrome.runtime?.connect) return Promise.resolve(() => {}); // tests run without the extension around them
+
+  return new Promise((resolve, reject) => {
+    const port = chrome.runtime.connect({ name: 'save-career' });
+    const timer = setTimeout(() => {
+      port.disconnect();
+      reject(new Error('another tab is still saving. Try again.'));
+    }, TURN_TIMEOUT);
+
+    port.onMessage.addListener(() => {
+      clearTimeout(timer);
+      resolve(() => port.disconnect());
+    });
+
+    port.onDisconnect.addListener(() => {
+      clearTimeout(timer);
+      reject(new Error('the extension stopped. Try again.'));
+    });
+  });
+}
+
+function explainSaveError(error) {
+  // After an update or reload, tabs that were already open are cut off from the extension until they're refreshed.
+  if (!chrome.runtime?.id || /context invalidated/i.test(error.message))
+    return 'the extension was updated. Refresh this page and try again.';
+  if (/quota/i.test(error.message)) return 'its storage is full.';
+  return error.message;
+}
+
+// Runs a change to the saved data when it's this tab's turn. An error comes out ready to show (error.jrSaveFailed).
+async function runSave(action) {
+  let endTurn = () => {};
+
+  try {
+    endTurn = await waitForTurn();
+    return await action();
+  } catch (error) {
+    const failure = new Error('Couldn\u2019t save to My career: ' + explainSaveError(error));
+    failure.jrSaveFailed = true;
+    throw failure;
+  } finally {
+    endTurn();
+  }
+}
+
+// Every change goes through here, so it always starts from the newest saved copy. If change returns false, nothing is stored.
+const changeCareer = change =>
+  runSave(async () => {
+    const career = await loadCareer();
+    if (change(career) !== false) await chrome.storage.local.set({ [CAREER_KEY]: career });
+    return career;
+  });
+
+const describeError = error =>
+  isSignedOut(error) || error.jrSaveFailed
+    ? error.message
+    : 'Something went wrong: ' + error.message;
+
+// For the panel's own buttons: says at the top of the panel if the change couldn't be saved. Returns whether it was.
+async function saveFromPanel(action) {
+  const panel = document.getElementById('judge-ranks-panel');
+  panel.querySelector('.jr-failed')?.remove();
+
+  try {
+    await action();
+    return true;
+  } catch (error) {
+    const notice = makeElement('div', 'jr-pnote jr-failed', describeError(error));
+    notice.setAttribute('role', 'alert');
+    panel.querySelector('.jr-ptop').after(notice);
+    return false;
+  }
+}
 
 function readTournamentInfo() {
   const tournId = new URLSearchParams(location.search).get('tourn_id');
@@ -2890,8 +2966,16 @@ function judgeSummary(career, judge, exceptTournId) {
 async function saveCareer() {
   const tournament = readTournamentInfo();
   if (!tournament.tournId || !pageData.byRow.size) return null;
-  const career = await loadCareer();
+  let added = null;
+  const career = await changeCareer(latest => {
+    added = addPageResults(latest, tournament);
+    return !!added;
+  });
+  return added && { career, tournament, ...added };
+}
 
+// Puts this page's tracked people and judges into career. Returns null if there was nothing to add.
+function addPageResults(career, tournament) {
   if (
     pageData.me &&
     !career.tracked.some(name => normalizeName(name) === normalizeName(pageData.me)) &&
@@ -2979,8 +3063,7 @@ async function saveCareer() {
     seen: Date.now(),
   };
 
-  await storeCareer(career);
-  return { career, saved: [...new Set(savedNames)], judges: judgeCount, tournament };
+  return { saved: [...new Set(savedNames)], judges: judgeCount };
 }
 
 // A parliamentarian gives one rank for all the sessions they presided over, so a session where they have no rank
@@ -3581,9 +3664,13 @@ async function showCareerPanel(anchor) {
   checkbox.type = 'checkbox';
   checkbox.checked = career.auto;
   checkbox.addEventListener('change', async () => {
-    const latest = await loadCareer();
-    latest.auto = checkbox.checked;
-    await storeCareer(latest);
+    const auto = checkbox.checked;
+    const saved = await saveFromPanel(() =>
+      changeCareer(latest => {
+        latest.auto = auto;
+      }),
+    );
+    if (!saved) checkbox.checked = !auto;
   });
   autoLabel.append(
     checkbox,
@@ -3622,8 +3709,7 @@ async function showCareerPanel(anchor) {
     )
       return;
 
-    await chrome.storage.local.remove(CAREER_KEY);
-    redraw();
+    if (await saveFromPanel(() => runSave(() => chrome.storage.local.remove(CAREER_KEY)))) redraw();
   });
 
   footer.appendChild(deleteButton);
@@ -3659,12 +3745,14 @@ function drawResultsTab(career, box, redraw) {
     removeButton.setAttribute('aria-label', 'Stop tracking ' + name);
 
     removeButton.addEventListener('click', async () => {
-      const latest = await loadCareer();
-      latest.tracked = latest.tracked.filter(other => !sameName(other, name));
-      if (!latest.untracked.includes(normalizeName(name)))
-        latest.untracked.push(normalizeName(name));
-      await storeCareer(latest);
-      redraw();
+      const saved = await saveFromPanel(() =>
+        changeCareer(latest => {
+          latest.tracked = latest.tracked.filter(other => !sameName(other, name));
+          if (!latest.untracked.includes(normalizeName(name)))
+            latest.untracked.push(normalizeName(name));
+        }),
+      );
+      if (saved) redraw();
     });
 
     chip.append(nameButton, removeButton);
@@ -3681,11 +3769,14 @@ function drawResultsTab(career, box, redraw) {
   trackButton.addEventListener('click', async () => {
     const name = input.value.trim();
     if (!name) return;
-    const latest = await loadCareer();
-    if (!latest.tracked.some(other => sameName(other, name))) latest.tracked.push(name);
-    latest.untracked = latest.untracked.filter(other => other !== normalizeName(name));
+    const saved = await saveFromPanel(() =>
+      changeCareer(latest => {
+        if (!latest.tracked.some(other => sameName(other, name))) latest.tracked.push(name);
+        latest.untracked = latest.untracked.filter(other => other !== normalizeName(name));
+      }),
+    );
+    if (!saved) return;
     careerView.who = name;
-    await storeCareer(latest);
     redraw();
   });
 
@@ -4923,8 +5014,13 @@ async function initBallotsPage() {
 
   // This page gives no date (only "Sat 9:15 AM"), so the year is left for the records page to fill in.
   const save = async () => {
-    const career = await loadCareer();
-    const { sessionCount, ballotCount } = addBallotHistory(career, tournId, history, {});
+    let sessionCount = 0;
+    let ballotCount = 0;
+
+    const career = await changeCareer(latest => {
+      ({ sessionCount, ballotCount } = addBallotHistory(latest, tournId, history, {}));
+      return sessionCount + ballotCount > 0;
+    });
 
     if (!sessionCount && !ballotCount) {
       status.textContent = career.untracked.includes(normalizeName(history.person))
@@ -4933,14 +5029,23 @@ async function initBallotsPage() {
       return;
     }
 
-    await storeCareer(career);
     status.textContent = `Saved ${describeAdded(sessionCount, ballotCount)} to My career.`;
   };
 
-  const career = await loadCareer();
+  const trySaving = async () => {
+    try {
+      await save();
+      return true;
+    } catch (error) {
+      status.textContent = describeError(error);
+      return false;
+    }
+  };
 
-  if (career.auto) await save();
-  else {
+  const { auto } = await loadCareer();
+
+  // The button is also there to try again when the automatic save failed.
+  if (!auto || !(await trySaving())) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'jr-btn';
@@ -4948,11 +5053,7 @@ async function initBallotsPage() {
 
     button.addEventListener('click', async () => {
       button.disabled = true;
-      try {
-        await save();
-      } catch (error) {
-        status.textContent = 'Something went wrong: ' + error.message;
-      }
+      button.disabled = await trySaving();
     });
 
     bar.appendChild(button);
@@ -4999,21 +5100,20 @@ function initRecordsPage() {
   if (!tournaments.length) return;
 
   // This is the only page with tournament dates, so give them to the ones already saved.
-  loadCareer()
-    .then(career => {
-      let changed = 0;
+  // If it can't be saved, the next visit does it.
+  changeCareer(career => {
+    let changed = false;
 
-      tournaments.forEach(tournament => {
-        const info = career.tourns[tournament.tournId];
-        if (info && tournament.date && info.date !== tournament.date) {
-          info.date = tournament.date;
-          changed++;
-        }
-      });
+    tournaments.forEach(tournament => {
+      const info = career.tourns[tournament.tournId];
+      if (info && tournament.date && info.date !== tournament.date) {
+        info.date = tournament.date;
+        changed = true;
+      }
+    });
 
-      if (changed) return storeCareer(career);
-    })
-    .catch(() => {});
+    return changed;
+  }).catch(() => {});
 
   const { bar, status, openButton } = makeRecordsBar(tables[0], 'Congress ballots:');
   const button = document.createElement('button');
@@ -5042,17 +5142,20 @@ function initRecordsPage() {
           withoutRanks++;
           continue;
         }
-        const career = await loadCareer();
+        let sessionCount = 0;
+        let ballotCount = 0;
 
-        const { sessionCount, ballotCount } = addBallotHistory(
-          career,
-          tournament.tournId,
-          history,
-          tournament,
-        );
+        await changeCareer(career => {
+          ({ sessionCount, ballotCount } = addBallotHistory(
+            career,
+            tournament.tournId,
+            history,
+            tournament,
+          ));
+          return sessionCount + ballotCount > 0;
+        });
 
         if (sessionCount || ballotCount) {
-          await storeCareer(career);
           tournTotal++;
           sessionTotal += sessionCount;
           ballotTotal += ballotCount;
@@ -5066,9 +5169,7 @@ function initRecordsPage() {
         (withoutRanks ? ` ${withoutRanks} had no ranks posted.` : '');
       await showCareerPanel(bar);
     } catch (error) {
-      status.textContent = isSignedOut(error)
-        ? error.message
-        : 'Something went wrong: ' + error.message;
+      status.textContent = describeError(error);
       button.disabled = false;
     }
   });
@@ -5429,6 +5530,11 @@ const BAR_STYLES = /* css */ `
     margin-top: 6px;
     color: #5a6b7d;
     font-size: 12px;
+  }
+
+  #judge-ranks-panel .jr-pnote.jr-failed {
+    color: #8b2323;
+    font-weight: 600;
   }
 
   #judge-ranks-panel .jr-psub {
@@ -5950,12 +6056,12 @@ function initResultsBar() {
       try {
         const savedNote = await afterFill();
         if (savedNote) status.textContent = status.textContent + ' ' + savedNote;
-      } catch (error) {}
+      } catch (error) {
+        status.textContent = status.textContent + ' ' + describeError(error);
+      }
       status.textContent = status.textContent.trim();
     } catch (error) {
-      status.textContent = isSignedOut(error)
-        ? error.message
-        : 'Something went wrong: ' + error.message;
+      status.textContent = describeError(error);
     }
   };
 
@@ -6088,7 +6194,7 @@ function initResultsBar() {
     .then(names => {
       if (names) fill(names, false);
     })
-    .catch(() => {});
+    .catch(error => say(describeError(error)));
 }
 
 // ---- "Hide other names", for screenshots and shared copies ----
@@ -6271,9 +6377,7 @@ function initRoundsPage() {
       initResultsBar();
       document.querySelector('#judge-ranks-bar [data-a="all"]').click();
     } catch (error) {
-      status.textContent = isSignedOut(error)
-        ? error.message
-        : 'Something went wrong: ' + error.message;
+      status.textContent = describeError(error);
       event.target.disabled = false;
     }
   });

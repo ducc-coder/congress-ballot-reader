@@ -350,6 +350,11 @@ const BAR_STYLES = /* css */ `
     font-size: 12px;
   }
 
+  #judge-ranks-panel .jr-pnote.jr-failed {
+    color: #8b2323;
+    font-weight: 600;
+  }
+
   #judge-ranks-panel .jr-psub {
     margin: 12px 0 5px;
     color: #333;

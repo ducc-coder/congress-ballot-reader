@@ -150,12 +150,12 @@ function initResultsBar() {
       try {
         const savedNote = await afterFill();
         if (savedNote) status.textContent = status.textContent + ' ' + savedNote;
-      } catch (error) {}
+      } catch (error) {
+        status.textContent = status.textContent + ' ' + describeError(error);
+      }
       status.textContent = status.textContent.trim();
     } catch (error) {
-      status.textContent = isSignedOut(error)
-        ? error.message
-        : 'Something went wrong: ' + error.message;
+      status.textContent = describeError(error);
     }
   };
 
@@ -288,7 +288,7 @@ function initResultsBar() {
     .then(names => {
       if (names) fill(names, false);
     })
-    .catch(() => {});
+    .catch(error => say(describeError(error)));
 }
 
 // ---- "Hide other names", for screenshots and shared copies ----
@@ -471,9 +471,7 @@ function initRoundsPage() {
       initResultsBar();
       document.querySelector('#judge-ranks-bar [data-a="all"]').click();
     } catch (error) {
-      status.textContent = isSignedOut(error)
-        ? error.message
-        : 'Something went wrong: ' + error.message;
+      status.textContent = describeError(error);
       event.target.disabled = false;
     }
   });
