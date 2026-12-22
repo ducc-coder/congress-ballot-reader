@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Congress Ballot Reader for Tabroom",
-  "version": "1.1.0",
-  "description": "Shows which judge gave each Congressional Debate competitor each rank on Tabroom results pages.",
+  "version": "1.1.1",
+  "description": "Learn from your Congressional Debate ballots on Tabroom: every judge's ranks in your chamber, and prep for your next judges.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",

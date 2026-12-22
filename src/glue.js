@@ -1,5 +1,6 @@
 // The name in an Entry cell, without the extension's own per-row button.
-function entryText(c){ if(!c) return ''; return [...c.childNodes].filter(n=>!(n.classList&&n.classList.contains('jr-row'))).map(n=>n.textContent).join('').replace(/\s+/g,' ').trim(); }
+// A cell whose text "Hide other names" swapped (ui.js) keeps the real text in data-jr-name.
+function entryText(c){ if(!c) return ''; if(c.dataset&&c.dataset.jrName!=null) return c.dataset.jrName; return [...c.childNodes].filter(n=>!(n.classList&&n.classList.contains('jr-row'))).map(n=>n.textContent).join('').replace(/\s+/g,' ').trim(); }
 async function pairingRosters(P,tid,myName){
   // Reads the tournament's posted pairings and returns {round: Set(names in your chamber)}.
   const norm=t=>t.replace(/\s+/g,' ').trim().toLowerCase();

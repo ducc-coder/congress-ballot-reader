@@ -33,11 +33,14 @@ function judgeAt(s,j){
   const out=[]; keys.forEach(k=>Object.entries(s.judges[k].at).forEach(([tid,ss])=>Object.entries(ss).forEach(([label,v])=>out.push({tid,label:label.replace(/ P$/,''),...v}))));
   return out;
 }
+// How a judge usually ranks is only said once there are AGREE_MIN sessions to go on: one chamber is too few
+// to describe a judge by.
+const AGREE_MIN=3;
 function judgeSummary(s,j,exceptTid){
   const at=judgeAt(s,j).filter(x=>x.tid!==exceptTid); if(!at.length) return null;
   const withR=at.filter(x=>x.r!=null), w=withR.reduce((a,x)=>a+x.n,0);
   return {tourns:[...new Set(at.map(x=>x.tid))], sessions:at.length, people:at.reduce((a,x)=>a+x.n,0),
-    r:w?withR.reduce((a,x)=>a+x.r*x.n,0)/w:null, parli:at.filter(x=>x.parli).length};
+    r:w&&withR.length>=AGREE_MIN?withR.reduce((a,x)=>a+x.r*x.n,0)/w:null, rSessions:withR.length, parli:at.filter(x=>x.parli).length};
 }
 // Saves what this page shows: tracked people's sessions, and (once everyone is filled in) every judge's numbers.
 async function seasonSave(){
@@ -92,7 +95,7 @@ async function seasonAfter(){
 // Judge history across tournaments, under the judge's name in the "By judge" panel.
 JR.judgeExtra=async(e,box)=>{
   const s=await seasonLoad(), tid=new URLSearchParams(location.search).get('tourn_id'), sm=judgeSummary(s,e,tid);
-  box.textContent=sm?`At ${sm.tourns.length} other tournament${sm.tourns.length>1?'s':''} you\u2019ve opened (${sm.tourns.map(t=>tournName(s.tourns[t])).join(', ')}): ${sm.sessions} session${sm.sessions>1?'s':''}, ${sm.people} people ranked`+(sm.r!=null?`, average agreement ${sm.r.toFixed(2)} (${agreeWord(sm.r)})`:'')+(sm.parli?`, parliamentarian in ${sm.parli}`:'')+'.':'No other tournaments with this judge yet. Judges are saved when you use \u201cShow for everyone\u201d on a results page.';
+  box.textContent=sm?`At ${sm.tourns.length} other tournament${sm.tourns.length>1?'s':''} you\u2019ve opened (${sm.tourns.map(t=>tournName(s.tourns[t])).join(', ')}): ${sm.sessions} session${sm.sessions>1?'s':''}, ${sm.people} people ranked`+(sm.r!=null?`; ${agreePhrase(sm.r)}`:`; fewer than ${AGREE_MIN} sessions, so nothing yet on how they usually rank`)+(sm.parli?`, parliamentarian in ${sm.parli}`:'')+'.':'No other tournaments with this judge yet. Judges are saved when you use \u201cShow for everyone\u201d on a results page.';
 };
 function el(tag,cls,text){ const x=document.createElement(tag); if(cls) x.className=cls; if(text!=null) x.textContent=text; return x; }
 function seasonTable(head,rows){ const t=el('table','jr-ptable'); const tr=el('tr'); head.forEach(h=>tr.appendChild(el('th',null,h))); t.appendChild(el('thead')).appendChild(tr);
@@ -209,7 +212,7 @@ async function showSeasonPanel(anchor){
   if(!js.length){ p.appendChild(el('div','jr-pnote','None yet. Judges are saved when you use \u201cShow for everyone\u201d on a results page.')); }
   else{ const f=el('input'); f.placeholder='Find a judge'; p.appendChild(f); const holder=el('div'); p.appendChild(holder);
     const draw=()=>{ const q=f.value.trim().toLowerCase(); const rows=js.filter(x=>!q||x.J.name.toLowerCase().includes(q)).slice(0,40);
-      holder.textContent=''; holder.appendChild(seasonTable(['Judge','Tournaments','Sessions','People ranked','Average agreement','As parliamentarian'],rows.map(({J,sm})=>[(J.first?J.first.charAt(0).toUpperCase()+J.first.slice(1)+' ':'')+J.name,String(sm.tourns.length),String(sm.sessions),String(sm.people),sm.r==null?'':`${sm.r.toFixed(2)} (${agreeWord(sm.r)})`,sm.parli?String(sm.parli):''])));
+      holder.textContent=''; holder.appendChild(seasonTable(['Judge','Tournaments','Sessions','People ranked','Ranks like the others?','As parliamentarian'],rows.map(({J,sm})=>[(J.first?J.first.charAt(0).toUpperCase()+J.first.slice(1)+' ':'')+J.name,String(sm.tourns.length),String(sm.sessions),String(sm.people),sm.r==null?`not enough yet (${sm.rSessions} of ${AGREE_MIN} sessions)`:`${agreeWord(sm.r)} (${sm.r.toFixed(2)})`,sm.parli?String(sm.parli):''])));
       if(js.length>rows.length&&!q) holder.appendChild(el('div','jr-pnote',`Showing the first ${rows.length}. Type a name to find others.`)); };
     f.addEventListener('input',draw); draw(); }
   const n=Object.keys(s.tourns).length;

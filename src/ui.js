@@ -18,6 +18,8 @@ function addBarStyles(){
       '#judge-ranks-bar input{width:220px;padding:6px 8px;border:1px solid #9aaabb;border-radius:4px;background:#fff;color:#222;}',
       '#judge-ranks-bar select,#judge-ranks-panel select{max-width:280px;padding:5px 6px;border:1px solid #9aaabb;border-radius:4px;background:#fff;color:#222;}',
       '#judge-ranks-bar .jr-status{color:#555;}',
+      '#judge-ranks-bar .jr-anon{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:#1b365d;}',
+      '#judge-ranks-bar .jr-anon input{width:auto;height:auto;margin:0;padding:0;cursor:pointer;}',
       '#judge-ranks-panel{display:block;}',
       '#judge-ranks-panel .jr-ptop{display:flex;flex-wrap:wrap;align-items:center;gap:10px;}',
       '#judge-ranks-panel .jr-phead{margin:10px 0 6px;font-weight:600;}',
@@ -85,11 +87,14 @@ function initBar(){
     +'<button type="button" class="jr-btn jr-light" data-a="copy" title="Copy every judge\u2019s rank, one per line, to paste into Google Sheets or Excel">Copy for Sheets</button>'
     +'<button type="button" class="jr-btn jr-light" data-a="csv" title="Download every judge\u2019s rank as a CSV file">Download CSV</button>'
     +'<button type="button" class="jr-btn jr-light" data-a="season" title="Your results across tournaments, and every judge\u2019s record, saved in this browser only">My season</button>'
+    +'<label class="jr-anon" title="For screenshots and sharing: everyone except you and the people you track shows as Competitor 1, 2\u2026, with schools as School A, B\u2026 Copies and downloads use them too."><input type="checkbox" data-r="hide">Hide other names</label>'
     +'<span id="judge-ranks-status" class="jr-status"></span><datalist id="judge-ranks-names"></datalist>';
   const dl=bar.querySelector('datalist'); names.forEach(n=>{const o=document.createElement('option'); o.value=n; dl.appendChild(o);});
   const ts=bar.querySelector('[data-r="team"]'); if(ts) schools.forEach(s=>{const o=document.createElement('option'); o.value=s; o.textContent=s+' ('+people.filter(p=>p.school===s).length+')'; ts.appendChild(o);});
   first.parentNode.insertBefore(bar,first);
   const status=bar.querySelector('#judge-ranks-status');
+  bar.querySelector('[data-r="hide"]').addEventListener('change',async e=>{ await applyHide(e.target.checked);
+    status.textContent=e.target.checked?'Other names hidden: everyone except you and the people you track is now Competitor 1, 2\u2026, here and in copies and downloads.':'Names shown again.'; });
   bar.querySelector('input').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();bar.querySelector('[data-a="one"]').click();}});
   // Runs one task at a time and reports in the status line. A click made while another task is loading
   // (such as the automatic fill when the page opens) waits its turn instead of being dropped.
@@ -140,6 +145,34 @@ function initBar(){
   });
   // Tracked people on this page are filled in (and saved) without a click.
   seasonAutoFill().then(here=>{ if(here) go(here,false); }).catch(()=>{});
+}
+// ---- "Hide other names", for screenshots and shared copies ----
+// Everyone except you and the people you track becomes "Competitor 1", "Competitor 2"… (numbered in page order) and
+// their school "School A", "School B"…, in the table, the By judge panel and copies/downloads. The real text stays on
+// each cell (data-jr-name) so everything that reads names keeps working, and unticking puts it back.
+// Puts text into a cell's first piece of text (outside the row's own button) and empties the rest; null restores it.
+function swapCellText(c,text){
+  if(!c.jrOrig){ c.jrOrig=[]; const w=document.createTreeWalker(c,NodeFilter.SHOW_TEXT);
+    while(w.nextNode()) if(!w.currentNode.parentElement.closest('.jr-row')) c.jrOrig.push([w.currentNode,w.currentNode.nodeValue]); }
+  let done=false;
+  c.jrOrig.forEach(([n,v])=>{ if(text==null){ n.nodeValue=v; return; } if(!v.trim()) return;
+    n.nodeValue=done?'':v.replace(v.trim(),text); done=true; });
+}
+async function applyHide(on){
+  const h=JR.hide; h.on=on;
+  if(on){ let tracked=[]; if(typeof seasonLoad==='function'){ try{ tracked=(await seasonLoad()).tracked||[]; }catch(e){} }
+    h.keep=new Set([JR.me,...tracked].filter(Boolean).map(hideKey)); }
+  // Numbered in page order, so the winner is Competitor 1 on a Final Places page.
+  h.names.clear(); h.schools.clear(); h.keepSchools.clear();
+  const rows=[];
+  document.querySelectorAll('table').forEach(t=>{ const hr=t.tHead&&t.tHead.rows[0]; if(!hr||/-sticky$/.test(t.id)) return;
+    const hs=[...hr.cells].map(c=>c.textContent.trim()), i=hs.indexOf('Entry'), si=hs.findIndex(x=>/^(School|Institution)$/.test(x)); if(i<0) return;
+    [...(t.tBodies[0]?.rows||[])].forEach(r=>{ const c=r.cells[i], sc=si>=0?r.cells[si]:null; if(!c) return; const n=entryText(c); if(!n) return;
+      c.dataset.jrName=n; if(sc) sc.dataset.jrName=entryText(sc); rows.push({c,sc,n});
+      if(sc&&h.keep.has(hideKey(n))) h.keepSchools.add(sc.dataset.jrName); }); });
+  rows.forEach(({c,sc,n})=>{ swapCellText(c,on?shownName(n):null); if(sc) swapCellText(sc,on?shownSchool(sc.dataset.jrName,n):null); });
+  // The By judge panel redraws with the new names.
+  const sel=document.querySelector('#judge-ranks-panel select'); if(sel) sel.dispatchEvent(new Event('change'));
 }
 // Round results pages (one session, chamber by chamber) get one button: build a table of everyone across every
 // session posted, then the usual bar on it. MSDL States posts its Congress results only this way.

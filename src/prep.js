@@ -72,7 +72,8 @@ function ranksFrom(s,person,j){
 }
 const shortRound=l=>l.replace(/^Session /,'S');
 // How a judge's ranks usually line up with the other judges' in the same chamber (agreement, see view.js).
-const AGREE_SHORT={strong:'agrees strongly', moderate:'agrees moderately', weak:'agrees weakly', disagreed:'often disagrees'};
+// Shown only from AGREE_MIN sessions on (season.js), with how many sessions it's based on.
+const AGREE_SHORT={'very similar':'ranks like the other judges', similar:'ranks mostly like the others', 'somewhat different':'ranks somewhat differently', 'very different':'ranks very differently'};
 async function prepInit(){
   if(document.getElementById('judge-ranks-bar')) return;
   const t=[...document.querySelectorAll('table')].find(t=>!/-sticky$/.test(t.id)&&t.tHead&&t.tHead.rows[0]&&(()=>{const hs=headTexts(t); return hs.includes('Judges')&&hs.includes('Entries');})());
@@ -103,7 +104,7 @@ async function prepInit(){
       const sum=judgeSummary(s,j,null), mineR=tracked.map(p=>({p,rs:ranksFrom(s,p,j)})).filter(x=>x.rs.length);
       const bits=[];
       mineR.forEach(({p,rs})=>bits.push(`${p.split(' ')[0]}: ${rs.map(x=>x.rank??'\u2013').join(', ')}`));
-      if(sum&&sum.r!=null) bits.push(AGREE_SHORT[agreeWord(sum.r)]);
+      if(sum&&sum.r!=null) bits.push(`${AGREE_SHORT[agreeWord(sum.r)]} (${sum.rSessions} sessions)`);
       if(sum&&sum.parli&&!parli) bits.push('parli \u00d7'+sum.parli);
       // Only judges with something to say get a line (a tracked person's ranks, or how they usually rank).
       if(!bits.length) return; known++;
@@ -111,7 +112,7 @@ async function prepInit(){
       line.textContent='\u21ba '+bits.join(' \u00b7 ');
       const tip=[];
       mineR.forEach(({p,rs})=>tip.push(`${p} had ${j.name} ${rs.length} time${rs.length>1?'s':''}: `+rs.map(x=>`${tournName(s.tourns[x.tid])}${x.tid===tid?' (this tournament)':''}, ${shortRound(x.label)}: ${x.rank??'no rank'}${x.parli?' (parli)':''}`).join('; ')+'.'));
-      if(sum) tip.push(`Seen at ${sum.tourns.length} tournament${sum.tourns.length>1?'s':''} you've opened: ${sum.sessions} session${sum.sessions>1?'s':''}, ${sum.people} people ranked`+(sum.r!=null?`, average agreement with the other judges ${agreeText({r:sum.r})}`:'')+(sum.parli?`, parliamentarian ${sum.parli} time${sum.parli>1?'s':''}`:'')+'.');
+      if(sum) tip.push(`Seen at ${sum.tourns.length} tournament${sum.tourns.length>1?'s':''} you've opened: ${sum.sessions} session${sum.sessions>1?'s':''}, ${sum.people} people ranked`+(sum.r!=null?`; ${agreePhrase(sum.r)}`:`; fewer than ${AGREE_MIN} sessions, so nothing yet on how they usually rank`)+(sum.parli?`, parliamentarian ${sum.parli} time${sum.parli>1?'s':''}`:'')+'.');
       line.title=tip.join('\n');
       sp.appendChild(line);
     });

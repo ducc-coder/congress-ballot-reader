@@ -147,14 +147,24 @@ function showNote(before,text){
 }
 
 // ---- export: one line per judge's rank ----
+// Names as shown while "Hide other names" is on (ui.js turns it on): everyone except you and the people you track.
+// Your own school stays readable on every row (a teammate's row showing "School C" next to yours would give it away).
+JR.hide={on:false, keep:new Set(), keepSchools:new Set(), names:new Map(), schools:new Map()};
+const hideKey=n=>(n||'').replace(/\s+/g,' ').trim().toLowerCase();
+function shownName(n){ const h=JR.hide; if(!h.on||!n||h.keep.has(hideKey(n))) return n;
+  if(!h.names.has(n)) h.names.set(n,'Competitor\u00a0'+(h.names.size+1)); return h.names.get(n); }
+function shownSchool(sc,n){ const h=JR.hide; if(!h.on||!sc||(n&&h.keep.has(hideKey(n)))||h.keepSchools.has(sc)) return sc;
+  if(!h.schools.has(sc)){ const k=h.schools.size; h.schools.set(sc,'School\u00a0'+String.fromCharCode(65+k%26)+(k>=26?Math.floor(k/26)+1:'')); }
+  return h.schools.get(sc); }
 function exportRows(){
   const out=[['Entry','School','Session','Judge','Rank','Role','Session total','Split']];
   // In page order, whatever order the rows were filled in.
   const recs=[...JR.byRow.entries()].filter(([r])=>r.isConnected).sort(([a],[b])=>a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1).map(([,v])=>v);
   for(const rec of recs) for(const s of rec.sessions){
     if(s.raw) continue; const sp=splitInfo(s)?'yes':'';
-    s.judges.forEach(j=>out.push([rec.entry,rec.school,s.label,j.name&&j.name!=='?'?j.name:'',j.rank,j.parli?'parliamentarian':'judge',s.total??'',sp]));
-    (s.extra||[]).forEach(j=>out.push([rec.entry,rec.school,s.label,j.name,j.rank,'parliamentarian (not counted)',s.total??'',sp]));
+    const who=shownName(rec.entry), sch=shownSchool(rec.school,rec.entry);
+    s.judges.forEach(j=>out.push([who,sch,s.label,j.name&&j.name!=='?'?j.name:'',j.rank,j.parli?'parliamentarian':'judge',s.total??'',sp]));
+    (s.extra||[]).forEach(j=>out.push([who,sch,s.label,j.name,j.rank,'parliamentarian (not counted)',s.total??'',sp]));
   }
   return out;
 }
@@ -181,7 +191,9 @@ function agreement(e){
   let sxy=0,sxx=0,syy=0; pts.forEach(([x,y])=>{sxy+=(x-mx)*(y-my); sxx+=(x-mx)**2; syy+=(y-my)**2;});
   return {r:sxx&&syy?sxy/Math.sqrt(sxx*syy):null, diff:pts.reduce((a,[x,y])=>a+Math.abs(x-y),0)/n, n};
 }
-function agreeWord(r){ return r==null?'n/a':r>=0.7?'strong':r>=0.4?'moderate':r>=0.1?'weak':'disagreed'; }
+// Describes how a judge ranked, not how good they are: judges can rank differently for good reasons (their paradigm).
+function agreeWord(r){ return r==null?'n/a':r>=0.7?'very similar':r>=0.4?'similar':r>=0.1?'somewhat different':'very different'; }
+function agreePhrase(r){ const w=agreeWord(r); return `their ranks are usually ${w} ${/similar$/.test(w)?'to':'from'} the other judges\u2019 (${r.toFixed(2)})`; }
 function agreeText(a){ return a&&a.r!=null?`${a.r.toFixed(2)} (${agreeWord(a.r)})`:'not enough ranks'; }
 // Every named judge, grouped by chamber. A judge sits in one chamber per session, so judges who ranked the
 // same person in the same session were in the same chamber: that groups them whatever way the page splits
@@ -238,14 +250,14 @@ function showJudgePanel(anchor){
     ag.innerHTML='<thead><tr><th>Judge</th><th title="Correlation between this judge\u2019s ranks and the average of the other judges\u2019 ranks for the same people: 1 is perfect agreement, 0 is none, below 0 is the opposite order">Agreement with the others</th><th title="On average, how many ranks this judge was from the other judges\u2019 average for the same person">Ranks off, on average</th><th>People</th></tr></thead><tbody></tbody>';
     e.group.slice().sort((x,y)=>(y.agree?.r??-9)-(x.agree?.r??-9)).forEach(x=>{ const tr=document.createElement('tr'); if(x===e) tr.className='jr-sel';
       [x.name+(x.parli?' (parli)':''),agreeText(x.agree),x.agree?x.agree.diff.toFixed(1):'',String(x.rows.length)].forEach(v=>{const c=document.createElement('td'); c.textContent=v; tr.appendChild(c);}); ag.tBodies[0].appendChild(tr); });
-    const cap=document.createElement('div'); cap.className='jr-psub'; cap.textContent='How closely each judge in this chamber agreed with the rest (hover the headings for how it\u2019s worked out):';
+    const cap=document.createElement('div'); cap.className='jr-psub'; cap.textContent='How closely each judge\u2019s ranks matched the rest of this chamber (hover the headings for how it\u2019s worked out). One session is a small sample, and judges can rank differently for good reasons; their paradigm often says why.';
     body.append(cap,ag);
     const cap2=document.createElement('div'); cap2.className='jr-psub'; cap2.textContent=`${e.name}\u2019s ranks:`; body.appendChild(cap2);
     const t=document.createElement('table'); t.className='jr-ptable';
     t.innerHTML='<thead><tr><th>Rank</th><th>Entry</th><th>School</th><th>Other judges</th><th>Session total</th></tr></thead><tbody></tbody>';
     e.rows.slice().sort((x,y)=>x.rank-y.rank||x.entry.localeCompare(y.entry)).forEach(r=>{
       const tr=document.createElement('tr'); const td=v=>{const c=document.createElement('td'); if(v instanceof Node) c.appendChild(v); else c.textContent=v??''; tr.appendChild(c);};
-      td(chip(r.rank)); td(r.entry); td(r.school); td(r.others.join(', ')); td(r.total); t.tBodies[0].appendChild(tr); });
+      td(chip(r.rank)); td(shownName(r.entry)); td(shownSchool(r.school,r.entry)); td(r.others.join(', ')); td(r.total); t.tBodies[0].appendChild(tr); });
     body.appendChild(t);
     (e.noRank?[...e.noRank]:[]).forEach(k=>{ const [nm,P]=k.split('|'); const d=document.createElement('div'); d.className='jr-pnote';
       d.textContent=`${nm} ${P?'was the parliamentarian and ':''}gave no ranks in this session.`; body.appendChild(d); });
