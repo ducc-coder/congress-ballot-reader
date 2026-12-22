@@ -4,43 +4,76 @@ function addBarStyles(){
   if(!document.getElementById('judge-ranks-style')){
     const st=document.createElement('style'); st.id='judge-ranks-style';
     st.textContent=[
-      '#judge-ranks-bar,#judge-ranks-panel{all:initial;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0;padding:10px 12px;border:1px solid #c9d6e3;border-radius:6px;background:#f4f8fb;font:14px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:#1b365d;}',
+      '#judge-ranks-bar,#judge-ranks-panel{all:initial;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:10px 0;padding:12px 14px;border:1px solid #c9d6e3;border-radius:6px;background:#f4f8fb;font:14px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:#1b365d;}',
       // Tabroom's column-resize handles are placed before the bar is added, so they overlap it; stay on top of them.
       '#judge-ranks-bar,#judge-ranks-panel{position:relative;z-index:20;}',
       '#judge-ranks-bar *,#judge-ranks-panel *{all:revert;box-sizing:border-box;font:inherit;color:inherit;margin:0;}',
+      // Tabroom puts an empty ::after on every div (a clearfix); in a flex row it takes a slot and a gap of its own.
+      '#judge-ranks-bar::after,#judge-ranks-bar div::after,#judge-ranks-panel::after,#judge-ranks-panel div::after{content:none !important;display:none !important;}',
       '#judge-ranks-bar .jr-label,#judge-ranks-panel .jr-label{font-weight:600;}',
-      '#judge-ranks-bar .jr-btn,#judge-ranks-panel .jr-btn{display:inline-block;width:auto;min-width:0;height:auto;padding:6px 14px;border:1px solid #1b365d;border-radius:4px;background:#1b365d;color:#fff;font-weight:600;white-space:nowrap;cursor:pointer;text-transform:none;letter-spacing:normal;}',
+      '#judge-ranks-bar .jr-btn,#judge-ranks-panel .jr-btn{display:inline-block;width:auto;min-width:0;height:auto;padding:0 12px;border:1px solid #1b365d;border-radius:4px;background:#1b365d;color:#fff;font-size:13px;font-weight:600;line-height:28px;white-space:nowrap;cursor:pointer;text-transform:none;letter-spacing:normal;}',
       '#judge-ranks-bar .jr-btn:hover{background:#26497a;}',
       '#judge-ranks-bar .jr-btn.jr-light,#judge-ranks-panel .jr-btn.jr-light{background:#fff;color:#1b365d;}',
+      '#judge-ranks-bar .jr-btn.jr-light,#judge-ranks-panel .jr-btn.jr-light{border-color:#9aaabb;}',
       '#judge-ranks-bar .jr-btn.jr-light:hover,#judge-ranks-panel .jr-btn.jr-light:hover{background:#e8eef5;}',
-      '#judge-ranks-bar .jr-or{color:#555;}',
+      // Things you do with the ranks once they're there (copy, download, delete) are quieter than the views.
+      '#judge-ranks-bar .jr-btn.jr-quiet,#judge-ranks-panel .jr-btn.jr-quiet{padding:0 4px;border-color:transparent;background:none;color:#1b365d;}',
+      '#judge-ranks-bar .jr-btn.jr-quiet:hover,#judge-ranks-panel .jr-btn.jr-quiet:hover{background:none;text-decoration:underline;}',
+      '#judge-ranks-panel .jr-btn.jr-danger{color:#8b2323;}',
+      '#judge-ranks-bar .jr-btn:disabled,#judge-ranks-panel .jr-btn:disabled{opacity:.5;cursor:default;}',
+      '#judge-ranks-bar :focus-visible,#judge-ranks-panel :focus-visible{outline:2px solid #4a7fc1;outline-offset:1px;}',
       '#judge-ranks-bar .jr-break-row{flex-basis:100%;height:0;}',
-      // A box and its Show button stay together when the bar wraps.
-      '#judge-ranks-bar .jr-grp{display:inline-flex;align-items:center;gap:6px;}',
-      '#judge-ranks-bar input{width:170px;padding:6px 8px;border:1px solid #9aaabb;border-radius:4px;background:#fff;color:#222;}',
+      '#judge-ranks-bar input,#judge-ranks-bar select,#judge-ranks-panel input,#judge-ranks-panel select{height:30px;padding:0 8px;border:1px solid #9aaabb;border-radius:4px;background:#fff;color:#222;font-size:13px;}',
+      '#judge-ranks-bar input{width:170px;}',
       '#judge-ranks-bar select{width:180px;}',
-      '#judge-ranks-bar select,#judge-ranks-panel select{max-width:280px;padding:5px 6px;border:1px solid #9aaabb;border-radius:4px;background:#fff;color:#222;}',
-      '#judge-ranks-bar .jr-status{color:#555;}',
-      '#judge-ranks-bar .jr-anon{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:#1b365d;}',
+      '#judge-ranks-panel select{flex:0 1 340px;min-width:0;}',
+      '#judge-ranks-panel .jr-pick select{flex-basis:200px;}',
+      // A box and its button are one control: joined, and kept together when the bar wraps.
+      '#judge-ranks-bar .jr-grp,#judge-ranks-panel .jr-grp{display:inline-flex;align-items:stretch;}',
+      '#judge-ranks-bar .jr-grp > :first-child,#judge-ranks-panel .jr-grp > :first-child{border-right:0;border-radius:4px 0 0 4px;}',
+      '#judge-ranks-bar .jr-grp > .jr-btn,#judge-ranks-panel .jr-grp > .jr-btn{border-radius:0 4px 4px 0;}',
+      '#judge-ranks-bar .jr-share{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-left:auto;}',
+      '#judge-ranks-bar .jr-status{flex-basis:100%;color:#555;font-size:13px;}',
+      '#judge-ranks-bar .jr-status:empty{display:none;}',
+      '#judge-ranks-bar .jr-anon{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:#1b365d;font-size:13px;}',
       '#judge-ranks-bar .jr-anon input{width:auto;height:auto;margin:0;padding:0;cursor:pointer;}',
       '#judge-ranks-panel{display:block;}',
       '#judge-ranks-panel .jr-ptop{display:flex;flex-wrap:wrap;align-items:center;gap:10px;}',
-      '#judge-ranks-panel .jr-phead{margin:10px 0 6px;font-weight:600;}',
+      '#judge-ranks-panel .jr-ptop .jr-label{font-size:15px;}',
+      '#judge-ranks-panel .jr-close{margin-left:auto;}',
+      '#judge-ranks-panel .jr-phead{margin:18px 0 6px;font-size:14px;font-weight:600;}',
       '#judge-ranks-panel a{color:#1b365d;text-decoration:underline;}',
-      '#judge-ranks-panel table{border-collapse:collapse;background:#fff;}',
-      '#judge-ranks-panel th,#judge-ranks-panel td{padding:4px 10px;border:1px solid #d5dee8;text-align:left;}',
-      '#judge-ranks-panel th{background:#e8eef5;font-weight:600;}',
-      '#judge-ranks-panel .jr-rk{display:inline-block;min-width:1.6em;padding:0 4px;border-radius:3px;color:#1b1b1b;font-weight:600;text-align:center;}',
-      '#judge-ranks-panel .jr-pnote{margin-top:6px;color:#555;font-size:12px;}',
-      '#judge-ranks-panel .jr-psub{margin:10px 0 4px;color:#333;font-size:12.5px;}',
+      // Lines between rows only; every table is as wide as the panel, so their edges line up.
+      '#judge-ranks-panel table{width:100%;border-collapse:collapse;border:1px solid #d5dee8;background:#fff;font-size:13px;}',
+      '#judge-ranks-panel th,#judge-ranks-panel td{padding:7px 10px;border:0;border-bottom:1px solid #e3e9f0;text-align:left;vertical-align:baseline;}',
+      '#judge-ranks-panel tbody tr:last-child td{border-bottom:0;}',
+      '#judge-ranks-panel th{padding:5px 10px;background:#e8eef5;color:#46586c;font-size:12px;font-weight:600;vertical-align:bottom;}',
+      '#judge-ranks-panel .jr-ptop + div{margin-top:8px;}',
+      '#judge-ranks-panel .jr-tags{display:flex;flex-wrap:wrap;gap:4px;}',
+      '#judge-ranks-panel .jr-vs{display:inline-flex;align-items:center;gap:4px;margin-right:8px;white-space:nowrap;}',
+      '#judge-ranks-panel .jr-last-r th:last-child,#judge-ranks-panel .jr-last-r td:last-child{width:1%;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;}',
+      '#judge-ranks-panel .jr-last-r td:first-child{width:36%;}',
+      '#judge-ranks-panel td .jr-sessions{max-width:none;margin:0;}',
+      '#judge-ranks-panel td .jr-sub{display:block;margin-top:2px;color:#5a6b7d;font-size:12px;}',
+      // A judge's ranks at each tournament, one per line: rank, tournament, sessions.
+      '#judge-ranks-panel .jr-hl{display:flex;align-items:baseline;gap:8px;}',
+      '#judge-ranks-panel .jr-hl + .jr-hl{margin-top:4px;}',
+      '#judge-ranks-panel .jr-hl .jr-rk{flex:none;min-width:2.2em;}',
+      '#judge-ranks-panel .jr-hl .jr-when{color:#5a6b7d;font-size:12px;white-space:nowrap;}',
+      '#judge-ranks-panel .jr-pnote{margin-top:6px;color:#5a6b7d;font-size:12px;}',
+      '#judge-ranks-panel .jr-psub{margin:12px 0 5px;color:#333;font-size:13px;}',
       '#judge-ranks-panel tr.jr-sel td{background:#fff3c4;font-weight:600;}',
-      '#judge-ranks-panel .jr-tracked{margin-top:10px;gap:6px;}',
-      '#judge-ranks-panel .jr-chip{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 10px;border:1px solid #b9c7d6;border-radius:12px;background:#fff;}',
-      '#judge-ranks-panel .jr-x{padding:0 6px;border:0;background:none;color:#7a1f1f;font-weight:700;cursor:pointer;}',
-      '#judge-ranks-panel input{width:220px;padding:5px 8px;border:1px solid #9aaabb;border-radius:4px;background:#fff;color:#222;}',
-      '#judge-ranks-panel input[type=checkbox]{width:auto;margin-right:6px;vertical-align:middle;}',
-      '#judge-ranks-panel .jr-auto{display:block;margin-top:8px;font-size:13px;}',
-      '#judge-ranks-panel .jr-foot{margin-top:12px;}',
+      '#judge-ranks-panel .jr-tracked{margin-top:10px;gap:6px 8px;font-size:13px;}',
+      '#judge-ranks-panel .jr-chip{display:inline-flex;align-items:center;gap:2px;height:30px;padding:0 4px 0 10px;border:1px solid #b9c7d6;border-radius:15px;background:#fff;}',
+      '#judge-ranks-panel .jr-x{padding:0 6px;border:0;background:none;color:#5a6b7d;font-weight:700;cursor:pointer;}',
+      '#judge-ranks-panel .jr-x:hover{color:#8b2323;}',
+      '#judge-ranks-panel input{width:190px;}',
+      '#judge-ranks-panel input[type=checkbox]{flex:none;width:auto;height:auto;margin:0;}',
+      '#judge-ranks-panel .jr-auto{display:flex;align-items:center;gap:7px;font-size:13px;}',
+      '#judge-ranks-panel .jr-foot{margin-top:18px;padding-top:12px;border-top:1px solid #d5dee8;gap:6px 14px;}',
+      '#judge-ranks-panel .jr-foot .jr-auto{flex-basis:100%;}',
+      '#judge-ranks-panel .jr-foot .jr-pnote{margin-top:0;}',
+      '#judge-ranks-panel .jr-foot .jr-danger{margin-left:auto;}',
       'table td button.jr-row.jr-row{all:revert;display:block;width:fit-content;margin:4px 0 0;padding:1px 8px;border:1px solid #9aaabb;border-radius:10px;background:#fff;color:#1b365d;font:600 11px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;white-space:normal;word-break:normal;overflow-wrap:normal;text-align:center;cursor:pointer;vertical-align:middle;width:auto;height:auto;text-transform:none;}',
       // The button may wrap to "Judge / ranks": Tabroom fits wide tables (10 judge columns) by squeezing every column,
       // and a button that can't wrap would stop the Entry column squeezing and push the table under the sidebar.
@@ -48,7 +81,7 @@ function addBarStyles(){
       // Judge prep on pairings pages (prep.js): the tracked person's chamber, their name, and the line under known judges.
       'tr.jr-mine > td{background:#fff3b0 !important;}',
       'span.jr-me{font-weight:700;}',
-      '.jr-prep{display:block;margin-top:1px;color:#6b4fbf;font-size:11.5px;font-weight:600;white-space:normal;cursor:default;}',
+      '.jr-prep{display:block;margin-top:2px;color:#5b41a8;font-size:12px;font-weight:600;line-height:1.5;white-space:normal;cursor:default;}',
       // Paradigm preview (prep.js), shown on hover over any judge link the extension draws.
       '#jr-paradigm{all:initial;position:fixed;z-index:2147483000;box-sizing:border-box;max-height:320px;overflow:auto;padding:10px 12px;border:1px solid #b9c7d6;border-radius:6px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.18);font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:#1b2b3c;}',
       '#jr-paradigm[hidden]{display:none;}',
@@ -81,17 +114,17 @@ function initBar(){
   addBarStyles();
   const bar=document.createElement('div'); bar.id='judge-ranks-bar';
   bar.innerHTML='<span class="jr-label">Judge ranks:</span><button type="button" class="jr-btn" data-a="all">Show everyone</button>'
-    +'<span class="jr-grp"><input list="judge-ranks-names" placeholder="or one person\u2026"><button type="button" class="jr-btn jr-light" data-a="one">Show</button></span>'
-    +(schools.length?'<span class="jr-grp"><select data-r="team"><option value="">or a team\u2026</option></select><button type="button" class="jr-btn jr-light" data-a="team">Show</button></span>':'')
+    +'<span class="jr-grp"><input list="judge-ranks-names" placeholder="or one person\u2026" aria-label="One person"><button type="button" class="jr-btn jr-light" data-a="one">Show</button></span>'
+    +(schools.length?'<span class="jr-grp"><select data-r="team" aria-label="One team"><option value="">or a team\u2026</option></select><button type="button" class="jr-btn jr-light" data-a="team">Show</button></span>':'')
     +'<span class="jr-break-row"></span>'
     +'<button type="button" class="jr-btn jr-light" data-a="judge" title="Pick a judge and see the order they ranked their chamber in">By judge</button>'
     // Only offered when the sidebar has a next round to compare with.
     +(breakCheck().error?'':'<button type="button" class="jr-btn jr-light" data-a="break" title="Mark who advanced to the next round, and how far everyone else was from the break">Who advanced?</button>')
-    +'<button type="button" class="jr-btn jr-light" data-a="copy" title="Copy every judge\u2019s rank, one per line, to paste into Google Sheets or Excel">Copy for Sheets</button>'
-    +'<button type="button" class="jr-btn jr-light" data-a="csv" title="Download every judge\u2019s rank as a CSV file">Download CSV</button>'
     +'<button type="button" class="jr-btn jr-light" data-a="season" title="Your results across tournaments, and every judge\u2019s record, saved in this browser only">My season</button>'
-    +'<label class="jr-anon" title="Share a chamber without showing who everyone else is: other people become Competitor 1, 2\u2026 here and in copies. You and the people you track keep your names."><input type="checkbox" data-r="hide">Hide other names</label>'
-    +'<span id="judge-ranks-status" class="jr-status"></span><datalist id="judge-ranks-names"></datalist>';
+    +'<span class="jr-share"><label class="jr-anon" title="Share a chamber without showing who everyone else is: other people become Competitor 1, 2\u2026 here and in copies. You and the people you track keep your names."><input type="checkbox" data-r="hide">Hide other names</label>'
+    +'<button type="button" class="jr-btn jr-quiet" data-a="copy" title="Copy every judge\u2019s rank, one per line, to paste into Google Sheets or Excel">Copy for Sheets</button>'
+    +'<button type="button" class="jr-btn jr-quiet" data-a="csv" title="Download every judge\u2019s rank as a CSV file">Download CSV</button></span>'
+    +'<span id="judge-ranks-status" class="jr-status" role="status"></span><datalist id="judge-ranks-names"></datalist>';
   const dl=bar.querySelector('datalist'); names.forEach(n=>{const o=document.createElement('option'); o.value=n; dl.appendChild(o);});
   const ts=bar.querySelector('[data-r="team"]'); if(ts) schools.forEach(s=>{const o=document.createElement('option'); o.value=s; o.textContent=s+' ('+people.filter(p=>p.school===s).length+')'; ts.appendChild(o);});
   first.parentNode.insertBefore(bar,first);
@@ -107,7 +140,8 @@ function initBar(){
     status.textContent=start;
     try{ const m=await fn(); status.textContent=m||(status.textContent===start?'Done.':status.textContent);
       // Save tracked people and judges to the season (season.js), and say so.
-      try{ const x=await seasonAfter(); if(x) status.textContent=(status.textContent+' '+x).trim(); }catch(e){} }
+      try{ const x=await seasonAfter(); if(x) status.textContent=status.textContent+' '+x; }catch(e){}
+      status.textContent=status.textContent.trim(); }
     catch(err){ status.textContent=isSignedOut(err)?err.message:'Something went wrong: '+err.message; }
   };
   const say=m=>{status.textContent=m;};

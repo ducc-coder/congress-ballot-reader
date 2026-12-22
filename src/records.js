@@ -38,7 +38,8 @@ function addHistory(s,tid,h,meta){
   const a=p.at[tid]||(p.at[tid]={school:'',sessions:{},from:'ballots'});
   let n=0;
   Object.entries(h.sessions).forEach(([label,ss])=>{ const old=a.sessions[label];
-    const v={judges:ss.judges,extra:ss.extra,total:null};
+    const v={judges:ss.judges,extra:ss.extra,total:null,src:'ballots'};
+    if(!old&&dupSession(a.sessions,label,v)) return;   // already saved from a results page under another name
     if(old&&(a.from?JSON.stringify(old)===JSON.stringify(v):namedCount(old)>=namedCount(ss))) return;
     a.sessions[label]=v; n++; });
   const t=s.tourns[tid]||{};
@@ -59,7 +60,7 @@ function recordsBar(at,label){
 async function historyInit(){
   const h=readHistory(document); if(!Object.keys(h.sessions).length) return;
   const first=[...document.querySelectorAll('table')].find(t=>/Chamber/.test(t.tHead?.textContent||'')&&t.tBodies[0]);
-  const {bar,st,open}=recordsBar(first,'My season:');
+  const {bar,st,open}=recordsBar(first,'Congress ballots:');
   const tid=new URLSearchParams(location.search).get('tourn_id');
   // This page gives no date (only "Sat 9:15 AM"), so the year is left for the records page to fill in.
   const save=async()=>{ const s=await seasonLoad(); const n=addHistory(s,tid,h,{});
@@ -86,7 +87,7 @@ function recordsInit(){
       rows.push({url:u.pathname+u.search, tid:u.searchParams.get('tourn_id'), name:tr.cells[0].textContent.replace(/\s+/g,' ').trim(),
         year:(date.match(/\b(20\d\d)\b/)||[])[1]||'', seen:Date.parse(date)||null}); }); });
   if(!rows.length) return;
-  const {bar,st,open}=recordsBar(tables[0],'My season:');
+  const {bar,st,open}=recordsBar(tables[0],'Congress ballots:');
   const b=document.createElement('button'); b.type='button'; b.className='jr-btn';
   b.textContent=`Add all ${rows.length} Congress tournament${rows.length>1?'s':''}`;
   b.title='Reads your ballots for each one (one page at a time) and saves which judge gave you which rank. Saved in this browser only.';

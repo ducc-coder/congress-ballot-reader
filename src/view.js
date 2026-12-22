@@ -23,11 +23,22 @@ function judgeNode(j){
   const a=document.createElement('a'); a.className='jr-judge'; a.href=paradigmURL(j); a.target='_blank'; a.rel='noopener';
   a.title='Open '+(j.first?j.first+' ':'')+j.name+'\u2019s paradigm on Tabroom'; a.textContent=j.name; return a;
 }
-function chip(r){ const b=document.createElement('span'); b.className='jr-rk'; b.textContent=r; b.style.background=rankColor(r); return b; }
+function chip(r){ const b=document.createElement('span'); b.className='jr-rk'; b.textContent=r; b.style.background=r==='\u2013'?'none':rankColor(r); return b; }
 const shortLabel=l=>l.replace(/^Session (\d+)$/,'S$1');
+// Sessions in the order they happen: prelims ("Session 2", "Rd3") by number, then elims (octos, quarters, semis,
+// final). Sorting by name alone put "Final" before "Session 1".
+function roundKey(l){
+  const t=(l||'').toLowerCase(), n=+((t.match(/(\d+)\s*$/)||[])[1]||0);
+  const tier=/double/.test(t)?1:/oct/.test(t)?2:/qu?a?rt|qtr/.test(t)?3:/semi/.test(t)?4:/final/.test(t)?5:0;
+  return [tier,n];
+}
+function roundCmp(a,b){ const x=roundKey(a), y=roundKey(b); return x[0]-y[0]||x[1]-y[1]||a.localeCompare(b,undefined,{numeric:true}); }
+// A session's judges in the order they're drawn: the judges, then the parliamentarian, so the P is always last.
+// seasonMark (season.js) finds each judge's tag by this order too.
+const sessionOrder=s=>[...s.judges.filter(j=>!j.parli).map(j=>({j,unc:false})),...s.judges.filter(j=>j.parli).map(j=>({j,unc:false})),...(s.extra||[]).map(j=>({j,unc:true}))];
 // One judge: name and rank kept together so a line only ever breaks between judges.
 function pill(j,uncounted){
-  const p=document.createElement('span'); p.className='jr-pill'+(uncounted?' jr-unc':'')+(j.name?'':' jr-num');
+  const p=document.createElement('span'); p.className='jr-pill'+(j.name?'':' jr-num')+(j.rank==null?' jr-norank':'');
   if(j.parli||uncounted){ const m=document.createElement('span'); m.className='jr-p'; m.textContent='P'; m.title=uncounted?'Parliamentarian (not counted in the total)':'Parliamentarian'; p.appendChild(m); }
   if(j.name) p.appendChild(judgeNode(j));
   // A parliamentarian with no rank on record: the name alone.
@@ -43,8 +54,7 @@ function sessionLine(s){
   const sp=splitInfo(s);
   if(sp){ l.classList.add('jr-sl-split'); l.title+=` \u00b7 split: judges ranked from ${sp.lo} to ${sp.hi}`; }
   const tags=document.createElement('span'); tags.className='jr-tags';
-  s.judges.forEach(j=>tags.appendChild(pill(j,false)));
-  (s.extra||[]).forEach(j=>tags.appendChild(pill(j,true)));
+  sessionOrder(s).forEach(({j,unc})=>tags.appendChild(pill(j,unc)));
   line.append(l,tags); return line;
 }
 function fillCell(c, sessions){
@@ -60,7 +70,8 @@ function addCellStyles(){
     // A line's width is capped so the column wraps instead of squeezing the other columns.
     '.jr-scroll{max-width:100%;overflow-x:auto;}',
     // One grid per cell, so every session's label sits in one column and every session's judges start at the same place.
-    '.jr-sessions{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:4px 6px;max-width:380px;margin:3px 0;line-height:1.3;}',
+    // The label column fits "Final" and "Qtr1", so judges start at the same place from row to row too.
+    '.jr-sessions{display:grid;grid-template-columns:minmax(42px,auto) 1fr;align-items:baseline;gap:4px 6px;max-width:390px;margin:3px 0;line-height:1.3;}',
     // Tabroom gives every div an empty ::after (a clearfix), which would take a grid cell of its own.
     '.jr-line{display:contents;}', '.jr-line::before,.jr-line::after,.jr-sessions::after,.jr-sessions::before{content:none !important;display:none !important;}',
     '.jr-line.jr-raw{display:block;grid-column:1/-1;}',
@@ -68,21 +79,28 @@ function addCellStyles(){
     // Tabroom breaks words anywhere (word-break:break-word), which let the table shrink School to one letter.
     'table.jr-compact > * > tr > th, table.jr-compact > * > tr > td{word-break:normal;overflow-wrap:normal;}',
     'table.jr-compact > thead > tr > th, table.jr-compact > thead > tr > th .tablesorter-header-inner{white-space:nowrap;word-break:normal;}',
-    '.jr-sl{justify-self:start;padding:0 6px;border-radius:8px;color:#5a6b7d;font-size:12px;font-weight:700;line-height:1.6;white-space:nowrap;}',
+    '.jr-sl{justify-self:start;padding:0 5px;border:1px solid transparent;border-radius:4px;color:#5a6b7d;font-size:12px;font-weight:700;line-height:1.6;white-space:nowrap;}',
     '.jr-pill{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;padding:1px 1px 1px 6px;border:1px solid #d5dee8;border-radius:4px;background:#fff;font-size:12.5px;line-height:1.4;}',
     '.jr-pill.jr-num{padding-left:1px;}',
-    '.jr-pill.jr-unc{border-style:dashed;}',
+    '.jr-pill.jr-norank{padding-right:6px;}',
     '.jr-rk{display:inline-block;min-width:1.7em;padding:0 4px;border-radius:3px;color:#1b1b1b;font-size:12px;font-weight:700;text-align:center;line-height:1.5;}',
     '.jr-p{display:inline-block;padding:0 3px;border-radius:3px;background:#e7e1f6;color:#4b3a80;font-size:10px;font-weight:700;line-height:1.5;}',
-    'a.jr-judge{color:#1b365d;text-decoration:none;border-bottom:1px dotted #8a9bb0;}',
-    'a.jr-judge:hover{border-bottom-style:solid;}',
-    '.jr-sl.jr-sl-split{background:#8b2323;color:#fff;}',
+    // An underline drawn as text, not a border: Tabroom's tall line height left a border hanging far below the name.
+    'a.jr-judge{color:#1b365d;text-decoration:underline dotted #8a9bb0 1px;text-underline-offset:2px;}',
+    // Inside a tag the box already marks the name, so the underline waits for the mouse.
+    '.jr-pill a.jr-judge{text-decoration:none;}',
+    'a.jr-judge:hover,a.jr-judge:focus-visible,.jr-pill a.jr-judge:hover,.jr-pill a.jr-judge:focus-visible{text-decoration:underline solid #1b365d 1px;}',
+    // Outlined, not filled: filled colors mean ranks.
+    '.jr-sl.jr-sl-split{border-color:#8b2323;background:#fff;color:#8b2323;}',
+    // Once a row shows its ranks, its own Ranks button has nothing left to do.
+    'tr:has(.jr-sessions) button.jr-row.jr-row{display:none;}',
     '.jr-hide{display:none !important;}',
     '.jr-seen{margin:0 3px 0 -1px;color:#6b4fbf;font-size:12px;font-weight:700;}',
     'td.jr-break{white-space:nowrap;text-align:left;font-size:12px;}',
     'td .jr-adv{display:inline-block;padding:1px 6px;border-radius:8px;background:#d6f0d6;color:#1d5a1d;font-weight:600;}',
     'td .jr-miss{display:inline-block;padding:1px 6px;border-radius:8px;background:#fbe3c8;color:#7a3e00;font-weight:600;}',
-    '#judge-names-note .jr-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:5px;color:#555;}',
+    '#judge-names-note .jr-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:6px;color:#555;}',
+    '#judge-names-note .jr-lg{display:inline-flex;align-items:center;gap:4px;}',
     '#judge-names-note button.jr-mini{all:revert;margin-left:auto;padding:2px 9px;border:1px solid #b9a24f;border-radius:4px;background:#fff;color:#5a4a10;font:600 12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;cursor:pointer;}',
     '#judge-names-note button.jr-mini:hover{background:#fff3c4;}'
   ];
@@ -130,6 +148,7 @@ function compactColumns(on){
   return any;
 }
 // The note above the table: what happened, a color legend, and the switch for Tabroom's columns.
+function legendItem(...parts){ const g=document.createElement('span'); g.className='jr-lg'; g.append(...parts); return g; }
 function showNote(before,text){
   addCellStyles();
   const box=document.getElementById('judge-names-note')||document.createElement('div'); box.id='judge-names-note';
@@ -137,10 +156,9 @@ function showNote(before,text){
   box.textContent='';
   const msg=document.createElement('div'); msg.textContent=text; box.appendChild(msg);
   const lg=document.createElement('div'); lg.className='jr-legend';
-  lg.append('Ranks:'); [1,3,5,7].forEach(r=>lg.append(chip(r))); lg.append(chip('9+'));
-  const sp=document.createElement('span'); sp.className='jr-sl jr-sl-split'; sp.textContent='S';
+  const sp=document.createElement('span'); sp.className='jr-sl jr-sl-split'; sp.textContent='S1';
   const pm=document.createElement('span'); pm.className='jr-p'; pm.textContent='P';
-  lg.append('\u00b7',sp,'judges 5+ apart \u00b7',pm,'parli');
+  lg.append(legendItem(...[1,3,5,7,'9+'].map(chip),'rank'),legendItem(sp,'judges 5+ apart'),legendItem(pm,'parliamentarian'));
   const hasRaw=[...document.querySelectorAll('table')].some(t=>t.tHead&&t.tHead.rows[0]&&rawColumns(headTexts(t)).length);
   if(hasRaw){ const b=document.createElement('button'); b.type='button'; b.className='jr-mini';
     const label=()=>{ b.textContent=JR.compact===false?'Fewer columns':'All columns'; };
@@ -198,7 +216,8 @@ function agreement(e){
 // Describes how a judge ranked, not how good they are: judges can rank differently for good reasons (their paradigm).
 function agreeWord(r){ return r==null?'n/a':r>=0.7?'very similar':r>=0.4?'similar':r>=0.1?'somewhat different':'very different'; }
 function agreePhrase(r){ const w=agreeWord(r); return `their ranks are usually ${w} ${/similar$/.test(w)?'to':'from'} the other judges\u2019 (${r.toFixed(2)})`; }
-function agreeText(a){ return a&&a.r!=null?`${a.r.toFixed(2)} (${agreeWord(a.r)})`:'not enough ranks'; }
+const capFirst=t=>t.charAt(0).toUpperCase()+t.slice(1);
+function agreeText(a){ return a&&a.r!=null?`${capFirst(agreeWord(a.r))} (${a.r.toFixed(2)})`:'Not enough ranks'; }
 // Every named judge, grouped by chamber. A judge sits in one chamber per session, so judges who ranked the
 // same person in the same session were in the same chamber: that groups them whatever way the page splits
 // its tables (by chamber at Glenbrooks, by placing on most Final Places pages).
@@ -217,7 +236,7 @@ function judgeIndex(){
         // A judge with no rank here presided as parliamentarian without ranking: named once under the table, not per row.
         const others=all.filter((o,m)=>m!==k&&o.rank!=null);
         all.forEach(o=>{ if(o.rank==null&&plainName(o.name)) (e.noRank=e.noRank||new Set()).add(o.name+(o.parli?'|P':'')); });
-        e.rows.push({entry:rec.entry,school:rec.school,rank:j.rank,total:s.total,others:others.map(o=>(o.name&&o.name!=='?'?o.name+(o.parli?' (parli)':'')+' ':'')+o.rank),otherRanks:others.map(o=>+o.rank).filter(Number.isFinite)});
+        e.rows.push({entry:rec.entry,school:rec.school,rank:j.rank,total:s.total,others,otherRanks:others.map(o=>+o.rank).filter(Number.isFinite)});
         keys.push(key); });
       keys.slice(1).forEach(k=>{ const a=find(keys[0]), b=find(k); if(a!==b) parent[b]=a; });
     }
@@ -229,8 +248,7 @@ function judgeIndex(){
       const no=known?+known.split('-')[1]+1:++n;
       const label=nm||'chamber '+no;
       g.forEach(e=>{ e.chamberNo=no; e.chamberLabel=label; e.group=g; e.agree=agreement(e); }); }); });
-  const order=l=>{const n=+(l.match(/\d+/)||[0])[0]; return /final/i.test(l)?999:/sem/i.test(l)?998:/qtr|quarter/i.test(l)?997:/octo/i.test(l)?996:n;};
-  return Object.values(idx).sort((a,b)=>order(a.label)-order(b.label)||a.chamberNo-b.chamberNo||a.group.ord-b.group.ord||(a.parli?1:0)-(b.parli?1:0)||a.name.localeCompare(b.name));
+  return Object.values(idx).sort((a,b)=>roundCmp(a.label,b.label)||a.chamberNo-b.chamberNo||a.group.ord-b.group.ord||(a.parli?1:0)-(b.parli?1:0)||a.name.localeCompare(b.name));
 }
 function judgeLabel(e){ return `${e.name}${e.parli?' (parli)':''}, ${e.label}, ${e.chamberLabel}`; }
 function showJudgePanel(anchor){
@@ -238,30 +256,30 @@ function showJudgePanel(anchor){
   let p=document.getElementById('judge-ranks-panel');
   if(!p){ p=document.createElement('div'); p.id='judge-ranks-panel'; anchor.parentNode.insertBefore(p,anchor.nextSibling); }
   if(!list.length){ p.innerHTML=''; const m=document.createElement('div'); m.textContent='No judge names on this page yet, so there is nothing to show by judge.'; p.appendChild(m); return; }
-  p.innerHTML='<div class="jr-ptop"><span class="jr-label">How one judge ranked their chamber:</span><select></select><button type="button" class="jr-btn jr-light" data-a="close">Close</button></div><div class="jr-pbody"></div>';
+  p.innerHTML='<div class="jr-ptop"><span class="jr-label">How one judge ranked their chamber</span><select aria-label="Judge"></select><button type="button" class="jr-btn jr-light jr-close" data-a="close">Close</button></div><div class="jr-pbody"></div>';
   const sel=p.querySelector('select'), body=p.querySelector('.jr-pbody');
   let lastGroup=null, og=null;
   list.forEach((e,i)=>{ const g=e.label+', '+e.chamberLabel+' ('+e.group.filter(x=>!x.parli).map(x=>x.name).sort().join(', ')+')';
     if(e.group!==lastGroup){ og=document.createElement('optgroup'); og.label=g; sel.appendChild(og); lastGroup=e.group; }
-    const o=document.createElement('option'); o.value=i; o.textContent=e.name+(e.parli?' (parli)':'')+' \u00b7 '+e.rows.length+' ranked'+(e.agree&&e.agree.r!=null?' \u00b7 '+agreeWord(e.agree.r)+' ('+e.agree.r.toFixed(2)+')':''); og.appendChild(o); });
+    const o=document.createElement('option'); o.value=i; o.textContent=e.name+(e.parli?' (parli)':'')+(e.agree&&e.agree.r!=null?', '+agreeWord(e.agree.r):'')+' ('+e.rows.length+' ranked)'; og.appendChild(o); });
   const draw=()=>{ const e=list[+sel.value]; body.textContent='';
-    const h=document.createElement('div'); h.className='jr-phead'; h.append(judgeLabel(e)+'. ');
+    const h=document.createElement('div'); h.className='jr-phead'; h.append(judgeLabel(e)+' ');
     const a=judgeNode(e); a.textContent='Paradigm'; h.append(a); body.appendChild(h);
     // The extension adds this judge's record at other tournaments (season.js); the console snippet doesn't.
-    if(JR.judgeExtra){ const x=document.createElement('div'); x.className='jr-psub'; body.appendChild(x); JR.judgeExtra(e,x).catch(()=>x.remove()); }
+    if(JR.judgeExtra){ const x=document.createElement('div'); x.className='jr-pnote'; body.appendChild(x); JR.judgeExtra(e,x).catch(()=>x.remove()); }
     // How each judge in this chamber lined up with the others.
     const ag=document.createElement('table'); ag.className='jr-ptable jr-agree';
     ag.innerHTML='<thead><tr><th>Judge</th><th title="Correlation between this judge\u2019s ranks and the average of the other judges\u2019 ranks for the same people: 1 is perfect agreement, 0 is none, below 0 is the opposite order">Ranks like the others?</th><th title="On average, how many ranks this judge was from the other judges\u2019 average for the same person">Avg. ranks apart</th><th>People</th></tr></thead><tbody></tbody>';
     e.group.slice().sort((x,y)=>(y.agree?.r??-9)-(x.agree?.r??-9)).forEach(x=>{ const tr=document.createElement('tr'); if(x===e) tr.className='jr-sel';
       [x.name+(x.parli?' (parli)':''),agreeText(x.agree),x.agree?x.agree.diff.toFixed(1):'',String(x.rows.length)].forEach(v=>{const c=document.createElement('td'); c.textContent=v; tr.appendChild(c);}); ag.tBodies[0].appendChild(tr); });
-    const cap=document.createElement('div'); cap.className='jr-psub'; cap.textContent='How closely each judge\u2019s ranks matched the rest of the chamber. One session is a small sample, and judges can rank differently for good reasons (their paradigm often says why).';
-    body.append(cap,ag);
-    const cap2=document.createElement('div'); cap2.className='jr-psub'; cap2.textContent=`${e.name}\u2019s ranks:`; body.appendChild(cap2);
+    const cap=document.createElement('div'); cap.className='jr-pnote'; cap.textContent='One session is a small sample, and judges can rank differently for good reasons. Their paradigm often says why.';
+    body.append(ag,cap);
+    const cap2=document.createElement('div'); cap2.className='jr-phead'; cap2.textContent=`${e.name}\u2019s ranks`; body.appendChild(cap2);
     const t=document.createElement('table'); t.className='jr-ptable';
     t.innerHTML='<thead><tr><th>Rank</th><th>Entry</th><th>School</th><th>Other judges</th><th>Session total</th></tr></thead><tbody></tbody>';
     e.rows.slice().sort((x,y)=>x.rank-y.rank||x.entry.localeCompare(y.entry)).forEach(r=>{
       const tr=document.createElement('tr'); const td=v=>{const c=document.createElement('td'); if(v instanceof Node) c.appendChild(v); else c.textContent=v??''; tr.appendChild(c);};
-      td(chip(r.rank)); td(shownName(r.entry)); td(shownSchool(r.school,r.entry)); td(r.others.join(', ')); td(r.total); t.tBodies[0].appendChild(tr); });
+      td(chip(r.rank)); td(shownName(r.entry)); td(shownSchool(r.school,r.entry)); const o=document.createElement('span'); o.className='jr-tags'; [...r.others].sort((x,y)=>(x.parli?1:0)-(y.parli?1:0)).forEach(x=>o.appendChild(pill({...x,name:x.name==='?'?'':x.name},!!x.uncounted))); td(o); td(r.total); t.tBodies[0].appendChild(tr); });
     body.appendChild(t);
     (e.noRank?[...e.noRank]:[]).forEach(k=>{ const [nm,P]=k.split('|'); const d=document.createElement('div'); d.className='jr-pnote';
       d.textContent=`${nm} ${P?'was the parliamentarian and ':''}gave no ranks in this session.`; body.appendChild(d); });

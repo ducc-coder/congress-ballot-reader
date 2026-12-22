@@ -28,8 +28,18 @@ competitor each rank on Tabroom results pages (`/index/tourn/results/event_resul
   (automatically when `auto` is on). On the records list (`/user/student/index.mhtml`, one table per student_id,
   plus header-only sticky copies) "Add all" loads each Congress tournament's ballots page through `pageGetter`.
   Imported tournaments are marked `from:'ballots'`; `seasonSave` drops the mark when a results page saves the same
-  tournament, so an import never overwrites results-page data. Tabroom labels sessions the same way on both
-  ("Session 2", "Rd4"), so they merge by label.
+  tournament, so an import never overwrites results-page data. Sessions merge by label when the labels match, but they
+  don't always: Harvard 2026's ballots page says "Rd1" where its Prelim Seeds page says "Session 1". So a session with
+  a different kind of label and the same judges giving the same ranks counts as the same one (`dupSession`,
+  `dedupeSessions` in season.js); the results page's copy is kept, since only it marks the parliamentarian.
+  `seasonLoad` also cleans up copies saved twice before this fix.
+  A parliamentarian gives one rank for every session they presided over, so their no-rank sessions are folded into
+  that rank wherever a judge's history is listed (`foldParli`/`rankLines`: "S1–S2: 7 (parli)").
+  Ballots pages never mark the parliamentarian: they list them with no rank in each session they sat through and
+  with their one rank in the last (Princeton 2025). `markParli` (run in `seasonLoad`) marks that rank as the parli's.
+  Sessions are listed in round order (`roundCmp` in view.js: prelims by number, then octos, quarters, semis, final),
+  and each session draws the parliamentarian last (`sessionOrder`, which `seasonMark` also uses to find each tag).
+  Judges with ranks but no name (`plainName` false) are skipped by these checks.
 - `src/ui.js`: the bar above the table and the per-row "Ranks" buttons (`initBar`). "Hide other names"
   (`applyHide`) swaps names and schools in the page for aliases (`shownName`/`shownSchool` in view.js, also used by
   the By judge panel and exports) and keeps the real text in `data-jr-name`, which `entryText` reads first. The class
@@ -41,6 +51,15 @@ competitor each rank on Tabroom results pages (`/index/tourn/results/event_resul
   permission: `chrome.tabs.create` works without "tabs".
 - `build.sh`: rebuilds `extension/content.js` and `snippet/judge-ranks-snippet.js` from `src/`. Never edit those
   two files by hand; edit `src/` and run `sh build.sh`.
+
+## Look of the UI
+- Filled colors mean ranks only. Split sessions get a red outline, and the parliamentarian a small purple P.
+- One dark button per bar (the main action). Views are outlined; copy, download and delete are plain text (`jr-quiet`).
+- Panels: title left and Close right, tables full width with lines between rows only, settings and Delete in the footer.
+- Session labels have a fixed minimum width, so the judge tags start at the same place in every row.
+- Tabroom puts an empty `::after` on every div, which takes a slot in flex and grid rows; `addBarStyles` turns it off
+  inside the bar and panel.
+- A missing rank is `null`, and `+null` is 0: check with `isRank` (season.js) before doing math on a rank.
 
 ## Working on it
 - After a change: `sh build.sh`, `node --check extension/content.js`, then reload the extension in
