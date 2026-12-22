@@ -25,7 +25,7 @@ it easy for them to pass on, then post where the rest of the community already i
 Things to keep in mind:
 - Share it with the demo GIF or the store screenshots, where every name is made up. Avoid posting real results
   with other people's names and ranks: that's the one way this tool can embarrass someone. If you do share a real
-  page, tick "Hide other names" first.
+  page, tick "Hide other names" first so other people show as Competitor 1, 2….
 - Read r/Debate's rules before posting. If self-promotion is limited, message the mods first and ask.
 - Tabroom added sign-in because of scrapers. The extension only reads pages you open yourself and loads the
   extra ones slowly, but a lot of new users at once could get noticed. You could tell Tabroom about it yourself
@@ -57,7 +57,7 @@ It also:
 
 It's free, has no account or ads, and nothing leaves your browser. It only shows what's already on Tabroom for
 anyone signed in. Other people's ranks are there to help you learn, so please don't post screenshots of someone
-else's ranks without asking them; there's a "Hide other names" box for screenshots.
+else's ranks without asking them; "Hide other names" swaps them out if you want to share a chamber.
 
 Works in Chrome, Edge and Brave: https://chromewebstore.google.com/detail/congress-ballot-reader-fo/llanbjkcchojpnklenejdmanliefojbl
 Code: https://github.com/ducc-coder/congress-ballot-reader

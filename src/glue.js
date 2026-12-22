@@ -136,16 +136,16 @@ async function run(opts={}){
       // Only trust the shared slot order if every slot reads as one judge's ballot (no rank 1-10 given twice).
       const oneOrder=(names,s)=>{const n=(entries[me][s]||[]).length; for(let k=0;k<n;k++){const v=names.map(x=>entries[x][s]?.[k]).filter(v=>v!=null); const mx=Math.max(...v); const real=v.filter(x=>x<mx); if(new Set(real).size!==real.length) return false;} return true;};
       for(const s of Object.keys(slotNames)){ const ro=rosters[s]; if(!ro) continue; const m=Object.keys(entries).filter(n=>ro.has(norm(n))&&entries[n][s]&&entries[n][s].length===entries[me][s]?.length);
-        if(!oneOrder(m,s)){ members[s]=new Set([me]); note+=` In session ${s} the Ballots column doesn't list judges in the same order for everyone, so only your own row gets judge names there.`; fromPairings.push(s); continue; }
+        if(!oneOrder(m,s)){ members[s]=new Set([me]); note+=` Session ${s}: only your row gets judge names.`; fromPairings.push(s); continue; }
         members[s]=new Set(m); fromPairings.push(s); }
       if(fromPairings.length) note+=` Chamber rosters for session${fromPairings.length>1?'s':''} ${fromPairings.join(', ')} come from the posted pairings.`;
       for(const [g,ss0] of Object.entries(groups)){
         const ss=ss0.filter(s=>!fromPairings.includes(String(s)));
         if(!ss.length) continue;
         const r=findChamber(entries,me,ss);
-        if(!r||r.error){ note+=` Couldn't tell who else was in ${g||'your chamber'}, probably because this page doesn't list everyone, so only your own row gets judge names.`; continue; }
+        if(!r||r.error){ note+=` Couldn't tell who else was in ${g||'your chamber'}, so only your row gets judge names.`; continue; }
         const set=new Set(r.sure); ss.forEach(s=>members[s]=set);
-        note+=` ${g||'Your chamber'}: judge names shown for the ${set.size} people who must have been in it.`+(r.solutions>1?` ${r.maybe.length} more might have been, so they get numbers only.`:'')+(r.unplaceable.length?` ${r.unplaceable.length} ${r.unplaceable.length>1?'people weren\u2019t':'person wasn\u2019t'} in any judge\u2019s top 10, which leaves no way to tell which chamber they were in, so their ranks show without judge names.`:'');
+        note+=` ${g||'Your chamber'}: judges named for ${set.size} people.`+(r.solutions>1||r.unplaceable.length?` ${r.maybe.length+r.unplaceable.length} others couldn\u2019t be placed in a chamber, so they get ranks only.`:'');
       }
     } else note+=' Could not find your row on this page, so judge names are left off.';
   } else if(!note) note='Could not find your ballots for this tournament, so judge names are left off.';

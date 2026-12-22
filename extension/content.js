@@ -221,7 +221,8 @@ function sessionLine(s){
 }
 function fillCell(c, sessions){
   c.textContent=''; c.dataset.jrText=sessions.map(sessionText).join('\n');
-  sessions.forEach(s=>c.appendChild(sessionLine(s)));
+  const box=document.createElement('div'); box.className='jr-sessions';
+  sessions.forEach(s=>box.appendChild(sessionLine(s))); c.appendChild(box);
 }
 // Every Judge ranks cell is styled here, since Tabroom's CSS would restyle links and spans.
 function addCellStyles(){
@@ -230,13 +231,16 @@ function addCellStyles(){
   const rules=[
     // A line's width is capped so the column wraps instead of squeezing the other columns.
     '.jr-scroll{max-width:100%;overflow-x:auto;}',
-    '.jr-line{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:6px;max-width:360px;margin:3px 0;line-height:1.3;}',
-    '.jr-line.jr-raw{display:block;}',
+    // One grid per cell, so every session's label sits in one column and every session's judges start at the same place.
+    '.jr-sessions{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:4px 6px;max-width:380px;margin:3px 0;line-height:1.3;}',
+    // Tabroom gives every div an empty ::after (a clearfix), which would take a grid cell of its own.
+    '.jr-line{display:contents;}', '.jr-line::before,.jr-line::after,.jr-sessions::after,.jr-sessions::before{content:none !important;display:none !important;}',
+    '.jr-line.jr-raw{display:block;grid-column:1/-1;}',
     '.jr-tags{display:flex;flex-wrap:wrap;align-items:center;gap:3px 4px;}',
     // Tabroom breaks words anywhere (word-break:break-word), which let the table shrink School to one letter.
     'table.jr-compact > * > tr > th, table.jr-compact > * > tr > td{word-break:normal;overflow-wrap:normal;}',
     'table.jr-compact > thead > tr > th, table.jr-compact > thead > tr > th .tablesorter-header-inner{white-space:nowrap;word-break:normal;}',
-    '.jr-sl{min-width:2.1em;color:#5a6b7d;font-size:12px;font-weight:700;}',
+    '.jr-sl{justify-self:start;padding:0 6px;border-radius:8px;color:#5a6b7d;font-size:12px;font-weight:700;line-height:1.6;white-space:nowrap;}',
     '.jr-pill{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;padding:1px 1px 1px 6px;border:1px solid #d5dee8;border-radius:4px;background:#fff;font-size:12.5px;line-height:1.4;}',
     '.jr-pill.jr-num{padding-left:1px;}',
     '.jr-pill.jr-unc{border-style:dashed;}',
@@ -244,7 +248,7 @@ function addCellStyles(){
     '.jr-p{display:inline-block;padding:0 3px;border-radius:3px;background:#e7e1f6;color:#4b3a80;font-size:10px;font-weight:700;line-height:1.5;}',
     'a.jr-judge{color:#1b365d;text-decoration:none;border-bottom:1px dotted #8a9bb0;}',
     'a.jr-judge:hover{border-bottom-style:solid;}',
-    '.jr-sl.jr-sl-split{min-width:0;padding:0 6px;border-radius:8px;background:#8b2323;color:#fff;text-align:center;line-height:1.6;}',
+    '.jr-sl.jr-sl-split{background:#8b2323;color:#fff;}',
     '.jr-hide{display:none !important;}',
     '.jr-seen{margin:0 3px 0 -1px;color:#6b4fbf;font-size:12px;font-weight:700;}',
     'td.jr-break{white-space:nowrap;text-align:left;font-size:12px;}',
@@ -303,15 +307,15 @@ function showNote(before,text){
   const box=document.getElementById('judge-names-note')||document.createElement('div'); box.id='judge-names-note';
   box.style.cssText='margin:8px 0;padding:8px 10px;background:#fff8e1;border:1px solid #e0c060;border-radius:4px;font-size:13px;line-height:1.4;';
   box.textContent='';
-  const msg=document.createElement('div'); msg.textContent=text+' Reload the page to undo.'; box.appendChild(msg);
+  const msg=document.createElement('div'); msg.textContent=text; box.appendChild(msg);
   const lg=document.createElement('div'); lg.className='jr-legend';
   lg.append('Ranks:'); [1,3,5,7].forEach(r=>lg.append(chip(r))); lg.append(chip('9+'));
   const sp=document.createElement('span'); sp.className='jr-sl jr-sl-split'; sp.textContent='S';
   const pm=document.createElement('span'); pm.className='jr-p'; pm.textContent='P';
-  lg.append('\u00b7',sp,'session where judges were 5+ ranks apart \u00b7',pm,'parliamentarian');
+  lg.append('\u00b7',sp,'judges 5+ apart \u00b7',pm,'parli');
   const hasRaw=[...document.querySelectorAll('table')].some(t=>t.tHead&&t.tHead.rows[0]&&rawColumns(headTexts(t)).length);
   if(hasRaw){ const b=document.createElement('button'); b.type='button'; b.className='jr-mini';
-    const label=()=>{ b.textContent=JR.compact===false?'Hide extra Tabroom columns':'Show all Tabroom columns'; };
+    const label=()=>{ b.textContent=JR.compact===false?'Fewer columns':'All columns'; };
     label(); b.addEventListener('click',()=>{ compactColumns(JR.compact===false); label(); }); lg.appendChild(b); }
   box.appendChild(lg);
   if(before.parentNode.classList.contains('jr-scroll')) before=before.parentNode;
@@ -321,7 +325,7 @@ function showNote(before,text){
 // ---- export: one line per judge's rank ----
 // Names as shown while "Hide other names" is on (ui.js turns it on): everyone except you and the people you track.
 // Your own school stays readable on every row (a teammate's row showing "School C" next to yours would give it away).
-JR.hide={on:false, keep:new Set(), keepSchools:new Set(), names:new Map(), schools:new Map()};
+JR.hide={on:false, keep:new Set(), focus:[], keepSchools:new Set(), names:new Map(), schools:new Map()};
 const hideKey=n=>(n||'').replace(/\s+/g,' ').trim().toLowerCase();
 function shownName(n){ const h=JR.hide; if(!h.on||!n||h.keep.has(hideKey(n))) return n;
   if(!h.names.has(n)) h.names.set(n,'Competitor\u00a0'+(h.names.size+1)); return h.names.get(n); }
@@ -648,16 +652,16 @@ async function run(opts={}){
       // Only trust the shared slot order if every slot reads as one judge's ballot (no rank 1-10 given twice).
       const oneOrder=(names,s)=>{const n=(entries[me][s]||[]).length; for(let k=0;k<n;k++){const v=names.map(x=>entries[x][s]?.[k]).filter(v=>v!=null); const mx=Math.max(...v); const real=v.filter(x=>x<mx); if(new Set(real).size!==real.length) return false;} return true;};
       for(const s of Object.keys(slotNames)){ const ro=rosters[s]; if(!ro) continue; const m=Object.keys(entries).filter(n=>ro.has(norm(n))&&entries[n][s]&&entries[n][s].length===entries[me][s]?.length);
-        if(!oneOrder(m,s)){ members[s]=new Set([me]); note+=` In session ${s} the Ballots column doesn't list judges in the same order for everyone, so only your own row gets judge names there.`; fromPairings.push(s); continue; }
+        if(!oneOrder(m,s)){ members[s]=new Set([me]); note+=` Session ${s}: only your row gets judge names.`; fromPairings.push(s); continue; }
         members[s]=new Set(m); fromPairings.push(s); }
       if(fromPairings.length) note+=` Chamber rosters for session${fromPairings.length>1?'s':''} ${fromPairings.join(', ')} come from the posted pairings.`;
       for(const [g,ss0] of Object.entries(groups)){
         const ss=ss0.filter(s=>!fromPairings.includes(String(s)));
         if(!ss.length) continue;
         const r=findChamber(entries,me,ss);
-        if(!r||r.error){ note+=` Couldn't tell who else was in ${g||'your chamber'}, probably because this page doesn't list everyone, so only your own row gets judge names.`; continue; }
+        if(!r||r.error){ note+=` Couldn't tell who else was in ${g||'your chamber'}, so only your row gets judge names.`; continue; }
         const set=new Set(r.sure); ss.forEach(s=>members[s]=set);
-        note+=` ${g||'Your chamber'}: judge names shown for the ${set.size} people who must have been in it.`+(r.solutions>1?` ${r.maybe.length} more might have been, so they get numbers only.`:'')+(r.unplaceable.length?` ${r.unplaceable.length} ${r.unplaceable.length>1?'people weren\u2019t':'person wasn\u2019t'} in any judge\u2019s top 10, which leaves no way to tell which chamber they were in, so their ranks show without judge names.`:'');
+        note+=` ${g||'Your chamber'}: judges named for ${set.size} people.`+(r.solutions>1||r.unplaceable.length?` ${r.maybe.length+r.unplaceable.length} others couldn\u2019t be placed in a chamber, so they get ranks only.`:'');
       }
     } else note+=' Could not find your row on this page, so judge names are left off.';
   } else if(!note) note='Could not find your ballots for this tournament, so judge names are left off.';
@@ -806,7 +810,7 @@ function seasonMark(s,tid){
   let any=false;
   for(const [row,rec] of JR.byRow){ const p=s.people[normName(rec.entry)]; if(!row.isConnected||!p) continue;
     const cell=[...row.cells].find(c=>c.dataset.jrText!=null); if(!cell) continue;
-    const lines=cell.querySelectorAll(':scope > .jr-line');
+    const lines=cell.querySelectorAll('.jr-sessions > .jr-line');
     rec.sessions.forEach((x,i)=>{ if(x.raw||!lines[i]) return; const pills=lines[i].querySelectorAll('.jr-pill');
       [...x.judges,...(x.extra||[])].forEach((j,k)=>{ const pill=pills[k]; if(!pill||!plainName(j.name)||pill.querySelector('.jr-seen')) return;
         const fi=(j.first||'').charAt(0).toUpperCase(), before=[];
@@ -815,7 +819,7 @@ function seasonMark(s,tid){
         if(!before.length) return;
         const m=document.createElement('span'); m.className='jr-seen'; m.textContent='\u21ba';
         m.title=`${rec.entry.split(' ')[0]} had ${j.name} before: ${before.join('; ')}`; pill.appendChild(m); any=true; }); }); }
-  if(any){ const lg=document.querySelector('#judge-names-note .jr-legend'); if(lg&&!lg.querySelector('.jr-seen')){ const m=document.createElement('span'); m.className='jr-seen'; m.textContent='\u21ba'; lg.insertBefore(document.createTextNode('\u00b7'),lg.querySelector('button')); lg.insertBefore(m,lg.querySelector('button')); lg.insertBefore(document.createTextNode('judge they\u2019ve had before'),lg.querySelector('button')); } }
+  if(any){ const lg=document.querySelector('#judge-names-note .jr-legend'); if(lg&&!lg.querySelector('.jr-seen')){ const m=document.createElement('span'); m.className='jr-seen'; m.textContent='\u21ba'; lg.insertBefore(document.createTextNode('\u00b7'),lg.querySelector('button')); lg.insertBefore(m,lg.querySelector('button')); lg.insertBefore(document.createTextNode('had before'),lg.querySelector('button')); } }
 }
 // Called after every fill: save, mark, and say what was saved.
 async function seasonAfter(){
@@ -826,7 +830,7 @@ async function seasonAfter(){
 // Judge history across tournaments, under the judge's name in the "By judge" panel.
 JR.judgeExtra=async(e,box)=>{
   const s=await seasonLoad(), tid=new URLSearchParams(location.search).get('tourn_id'), sm=judgeSummary(s,e,tid);
-  box.textContent=sm?`At ${sm.tourns.length} other tournament${sm.tourns.length>1?'s':''} you\u2019ve opened (${sm.tourns.map(t=>tournName(s.tourns[t])).join(', ')}): ${sm.sessions} session${sm.sessions>1?'s':''}, ${sm.people} people ranked`+(sm.r!=null?`; ${agreePhrase(sm.r)}`:`; fewer than ${AGREE_MIN} sessions, so nothing yet on how they usually rank`)+(sm.parli?`, parliamentarian in ${sm.parli}`:'')+'.':'No other tournaments with this judge yet. Judges are saved when you use \u201cShow for everyone\u201d on a results page.';
+  box.textContent=sm?`At ${sm.tourns.length} other tournament${sm.tourns.length>1?'s':''} you\u2019ve opened (${sm.tourns.map(t=>tournName(s.tourns[t])).join(', ')}): ${sm.sessions} session${sm.sessions>1?'s':''}, ${sm.people} people ranked`+(sm.r!=null?`; ${agreePhrase(sm.r)}`:`; fewer than ${AGREE_MIN} sessions, so nothing yet on how they usually rank`)+(sm.parli?`, parliamentarian in ${sm.parli}`:'')+'.':'No other tournaments with this judge yet. Judges are saved when you use \u201cShow everyone\u201d on a results page.';
 };
 function el(tag,cls,text){ const x=document.createElement(tag); if(cls) x.className=cls; if(text!=null) x.textContent=text; return x; }
 function seasonTable(head,rows){ const t=el('table','jr-ptable'); const tr=el('tr'); head.forEach(h=>tr.appendChild(el('th',null,h))); t.appendChild(el('thead')).appendChild(tr);
@@ -916,7 +920,7 @@ async function showSeasonPanel(anchor){
     if(!pp||!Object.keys(pp.at).length){ p.appendChild(el('div','jr-pnote','Nothing saved yet. Open a results page they\u2019re on.')); return; }
     const tids=Object.keys(pp.at).sort((a,b)=>(s.tourns[b]?.seen||0)-(s.tourns[a]?.seen||0));
     p.appendChild(seasonTable(['Tournament','Place','Sessions','Average rank'],tids.map(tid=>{ const a=pp.at[tid];
-      const box=el('div'); const ranks=[];
+      const box=el('div','jr-sessions'); const ranks=[];
       Object.entries(a.sessions).sort(([x],[y])=>x.localeCompare(y,undefined,{numeric:true})).forEach(([lab,ss])=>{
         box.appendChild(sessionLine({label:lab,judges:ss.judges,extra:ss.extra,total:ss.total}));
         ss.judges.forEach(j=>{ if(Number.isFinite(+j.rank)) ranks.push(+j.rank); }); });
@@ -940,10 +944,10 @@ async function showSeasonPanel(anchor){
   // Every judge seen, across tournaments
   const js=Object.values(s.judges).map(J=>({J,sm:judgeSummary(s,J,null)})).filter(x=>x.sm).sort((a,b)=>b.sm.tourns.length-a.sm.tourns.length||b.sm.sessions-a.sm.sessions||a.J.name.localeCompare(b.J.name));
   p.appendChild(el('div','jr-phead',`Judges across tournaments (${js.length})`));
-  if(!js.length){ p.appendChild(el('div','jr-pnote','None yet. Judges are saved when you use \u201cShow for everyone\u201d on a results page.')); }
+  if(!js.length){ p.appendChild(el('div','jr-pnote','None yet. Judges are saved when you use \u201cShow everyone\u201d on a results page.')); }
   else{ const f=el('input'); f.placeholder='Find a judge'; p.appendChild(f); const holder=el('div'); p.appendChild(holder);
     const draw=()=>{ const q=f.value.trim().toLowerCase(); const rows=js.filter(x=>!q||x.J.name.toLowerCase().includes(q)).slice(0,40);
-      holder.textContent=''; holder.appendChild(seasonTable(['Judge','Tournaments','Sessions','People ranked','Ranks like the others?','As parliamentarian'],rows.map(({J,sm})=>[(J.first?J.first.charAt(0).toUpperCase()+J.first.slice(1)+' ':'')+J.name,String(sm.tourns.length),String(sm.sessions),String(sm.people),sm.r==null?`not enough yet (${sm.rSessions} of ${AGREE_MIN} sessions)`:`${agreeWord(sm.r)} (${sm.r.toFixed(2)})`,sm.parli?String(sm.parli):''])));
+      holder.textContent=''; holder.appendChild(seasonTable(['Judge','Tournaments','Sessions','People ranked','Ranks like the others?','As parliamentarian'],rows.map(({J,sm})=>[(J.first?J.first.charAt(0).toUpperCase()+J.first.slice(1)+' ':'')+J.name,String(sm.tourns.length),String(sm.sessions),String(sm.people),sm.r==null?`${sm.rSessions} of ${AGREE_MIN} sessions so far`:`${agreeWord(sm.r)} (${sm.r.toFixed(2)})`,sm.parli?String(sm.parli):''])));
       if(js.length>rows.length&&!q) holder.appendChild(el('div','jr-pnote',`Showing the first ${rows.length}. Type a name to find others.`)); };
     f.addEventListener('input',draw); draw(); }
   const n=Object.keys(s.tourns).length;
@@ -1087,7 +1091,7 @@ async function prepInit(){
     b.textContent=(tracked.length>1?m.names.join(', ')+': ':'')+'Go to chamber '+m.ch;
     b.addEventListener('click',()=>m.row.scrollIntoView({block:'center',behavior:'smooth'})); bar.appendChild(b); });
   const st=document.createElement('span'); st.className='jr-status';
-  st.textContent=!s||!Object.keys(s.tourns).length?'Hover a judge\u2019s name for their paradigm. Judges you\u2019ve had before get marked here once My season has saved some tournaments: open their results pages and click Show for everyone.'
+  st.textContent=!s||!Object.keys(s.tourns).length?'Hover a judge\u2019s name for their paradigm. Judges you\u2019ve had before get marked here once My season has saved some tournaments: open their results pages and click Show everyone.'
     :(known?`\u21ba marks ${known} of ${judgesN} judges from tournaments you've opened: ranks they gave and how they usually rank (hover for details). `:`None of these ${judgesN} judges are in your saved season yet. `)+'Hover a judge\u2019s name for their paradigm.';
   bar.appendChild(st);
   const at=t.closest('.jr-scroll')||t; at.parentNode.insertBefore(bar,at);
@@ -1213,7 +1217,7 @@ function addBarStyles(){
       '#judge-ranks-bar .jr-btn.jr-light:hover,#judge-ranks-panel .jr-btn.jr-light:hover{background:#e8eef5;}',
       '#judge-ranks-bar .jr-or{color:#555;}',
       '#judge-ranks-bar .jr-break-row{flex-basis:100%;height:0;}',
-      '#judge-ranks-bar input{width:220px;padding:6px 8px;border:1px solid #9aaabb;border-radius:4px;background:#fff;color:#222;}',
+      '#judge-ranks-bar input{width:170px;padding:6px 8px;border:1px solid #9aaabb;border-radius:4px;background:#fff;color:#222;}',
       '#judge-ranks-bar select,#judge-ranks-panel select{max-width:280px;padding:5px 6px;border:1px solid #9aaabb;border-radius:4px;background:#fff;color:#222;}',
       '#judge-ranks-bar .jr-status{color:#555;}',
       '#judge-ranks-bar .jr-anon{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:#1b365d;}',
@@ -1236,7 +1240,7 @@ function addBarStyles(){
       '#judge-ranks-panel input[type=checkbox]{width:auto;margin-right:6px;vertical-align:middle;}',
       '#judge-ranks-panel .jr-auto{display:block;margin-top:8px;font-size:13px;}',
       '#judge-ranks-panel .jr-foot{margin-top:12px;}',
-      'table td button.jr-row.jr-row{all:revert;display:inline-block;margin:0 0 0 8px;padding:1px 7px;border:1px solid #9aaabb;border-radius:10px;background:#fff;color:#1b365d;font:600 11px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;white-space:normal;word-break:normal;overflow-wrap:normal;text-align:center;cursor:pointer;vertical-align:middle;width:auto;height:auto;text-transform:none;}',
+      'table td button.jr-row.jr-row{all:revert;display:block;width:fit-content;margin:4px 0 0;padding:1px 8px;border:1px solid #9aaabb;border-radius:10px;background:#fff;color:#1b365d;font:600 11px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;white-space:normal;word-break:normal;overflow-wrap:normal;text-align:center;cursor:pointer;vertical-align:middle;width:auto;height:auto;text-transform:none;}',
       // The button may wrap to "Judge / ranks": Tabroom fits wide tables (10 judge columns) by squeezing every column,
       // and a button that can't wrap would stop the Entry column squeezing and push the table under the sidebar.
       'table td button.jr-row.jr-row:hover{background:#e8eef5;}',
@@ -1275,24 +1279,24 @@ function initBar(){
   const schools=[...new Set(people.map(p=>p.school).filter(Boolean))].sort();
   addBarStyles();
   const bar=document.createElement('div'); bar.id='judge-ranks-bar';
-  bar.innerHTML='<span class="jr-label">Judge ranks:</span><button type="button" class="jr-btn" data-a="all">Show for everyone</button>'
-    +'<span class="jr-or">or one person:</span><input list="judge-ranks-names" placeholder="Type a name"><button type="button" class="jr-btn jr-light" data-a="one">Show</button>'
-    +(schools.length?'<span class="jr-or">or a team:</span><select data-r="team"><option value="">Pick a school</option></select><button type="button" class="jr-btn jr-light" data-a="team">Show team</button>':'')
-    +'<span class="jr-break-row"></span><span class="jr-label">More:</span>'
+  bar.innerHTML='<span class="jr-label">Judge ranks:</span><button type="button" class="jr-btn" data-a="all">Show everyone</button>'
+    +'<input list="judge-ranks-names" placeholder="or one person\u2026"><button type="button" class="jr-btn jr-light" data-a="one">Show</button>'
+    +(schools.length?'<select data-r="team"><option value="">or a team\u2026</option></select><button type="button" class="jr-btn jr-light" data-a="team">Show</button>':'')
+    +'<span class="jr-break-row"></span>'
     +'<button type="button" class="jr-btn jr-light" data-a="judge" title="Pick a judge and see the order they ranked their chamber in">By judge</button>'
     // Only offered when the sidebar has a next round to compare with.
     +(breakCheck().error?'':'<button type="button" class="jr-btn jr-light" data-a="break" title="Mark who advanced to the next round, and how far everyone else was from the break">Who advanced?</button>')
     +'<button type="button" class="jr-btn jr-light" data-a="copy" title="Copy every judge\u2019s rank, one per line, to paste into Google Sheets or Excel">Copy for Sheets</button>'
     +'<button type="button" class="jr-btn jr-light" data-a="csv" title="Download every judge\u2019s rank as a CSV file">Download CSV</button>'
     +'<button type="button" class="jr-btn jr-light" data-a="season" title="Your results across tournaments, and every judge\u2019s record, saved in this browser only">My season</button>'
-    +'<label class="jr-anon" title="For screenshots and sharing: everyone except you and the people you track shows as Competitor 1, 2\u2026, with schools as School A, B\u2026 Copies and downloads use them too."><input type="checkbox" data-r="hide">Hide other names</label>'
+    +'<label class="jr-anon" title="Share a chamber without showing who everyone else is: other people become Competitor 1, 2\u2026 here and in copies. You and the people you track keep your names."><input type="checkbox" data-r="hide">Hide other names</label>'
     +'<span id="judge-ranks-status" class="jr-status"></span><datalist id="judge-ranks-names"></datalist>';
   const dl=bar.querySelector('datalist'); names.forEach(n=>{const o=document.createElement('option'); o.value=n; dl.appendChild(o);});
   const ts=bar.querySelector('[data-r="team"]'); if(ts) schools.forEach(s=>{const o=document.createElement('option'); o.value=s; o.textContent=s+' ('+people.filter(p=>p.school===s).length+')'; ts.appendChild(o);});
   first.parentNode.insertBefore(bar,first);
   const status=bar.querySelector('#judge-ranks-status');
   bar.querySelector('[data-r="hide"]').addEventListener('change',async e=>{ await applyHide(e.target.checked);
-    status.textContent=e.target.checked?'Other names hidden: everyone except you and the people you track is now Competitor 1, 2\u2026, here and in copies and downloads.':'Names shown again.'; });
+    status.textContent=e.target.checked?'Names hidden, here and in copies.':'Names shown.'; });
   bar.querySelector('input').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();bar.querySelector('[data-a="one"]').click();}});
   // Runs one task at a time and reports in the status line. A click made while another task is loading
   // (such as the automatic fill when the page opens) waits its turn instead of being dropped.
@@ -1308,7 +1312,9 @@ function initBar(){
   const say=m=>{status.textContent=m;};
   const go=(only,scroll)=>task(only?'Loading '+(only instanceof Set?'the team':only)+'…':'Loading…',async()=>{
     document.querySelectorAll('tr').forEach(r=>r.style.background='');
+    JR.hide.focus=only instanceof Set?[...only]:only?[only]:[];
     await run({only, scroll, say});
+    if(JR.hide.on) await applyHide(true);
   });
   // Export and the judge view need every row filled in first.
   const ensureAll=async()=>{ if(!JR.full){ status.textContent='Filling in everyone first…'; await run({say:()=>{}}); } };
@@ -1317,7 +1323,7 @@ function initBar(){
     if(a==='all') return go(null,true);
     if(a==='one'){ const only=bar.querySelector('input').value.trim(); if(!only){ status.textContent='Type a name first.'; return; } return go(only,true); }
     if(a==='team'){ const s=ts.value; if(!s){ status.textContent='Pick a school first.'; return; } return go(new Set(people.filter(p=>p.school===s).map(p=>p.name)),true); }
-    if(a==='judge') return task('Loading…',async()=>{ await ensureAll(); showJudgePanel(bar); return 'Pick a judge in the box below.'; });
+    if(a==='judge') return task('Loading…',async()=>{ await ensureAll(); showJudgePanel(bar); return ' '; });
     if(a==='break') return task('Checking who advanced…',async()=>{
       const info=await breakInfo(pageGetter(),new URLSearchParams(location.search).get('tourn_id'));
       if(info.error) return info.error;
@@ -1325,7 +1331,7 @@ function initBar(){
       return r.shown?`Added a Break column by comparing with the ${info.next} page`+(r.tbName&&r.tbName!=='Place'?`, measured in ${r.tbName} (the tournament\u2019s first tiebreaker).`:'.'):'Couldn\u2019t find the Place or tiebreaker columns on this page.'; });
     if(a==='copy') return task('Loading…',async()=>{ await ensureAll(); const rows=exportRows();
       if(rows.length<2) return 'Nothing to copy yet.';
-      if(await copyText(toTSV(rows))) return `Copied ${rows.length-1} ranks. Paste into Google Sheets or Excel.`;
+      if(await copyText(toTSV(rows))) return `Copied ${rows.length-1} ranks for Sheets or Excel.`;
       return `Your browser blocked copying, so I downloaded ${downloadCSV(rows)} instead.`; });
     if(a==='season') return task('Opening your season\u2026',async()=>{ await showSeasonPanel(bar); return ' '; });
     if(a==='csv') return task('Loading…',async()=>{ await ensureAll(); const rows=exportRows(); if(rows.length<2) return 'Nothing to export yet.'; return `Downloaded ${downloadCSV(rows)} (${rows.length-1} ranks).`; });
@@ -1336,7 +1342,7 @@ function initBar(){
     const i=[...h.cells].findIndex(c=>c.textContent.trim()==='Entry'); if(i<0) return;
     [...(t.tBodies[0]?.rows||[])].forEach(r=>{
       const c=r.cells[i]; const n=entryText(c); if(!n||c.querySelector('.jr-row')) return;
-      const b=document.createElement('button'); b.type='button'; b.className='jr-row'; b.textContent='Judge ranks'; b.title='Show '+n+'\u2019s judge ranks';
+      const b=document.createElement('button'); b.type='button'; b.className='jr-row'; b.textContent='Ranks'; b.title='Show '+n+'\u2019s judge ranks';
       b.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); go(n,false); });
       c.appendChild(b);
     });
@@ -1359,7 +1365,8 @@ function swapCellText(c,text){
 async function applyHide(on){
   const h=JR.hide; h.on=on;
   if(on){ let tracked=[]; if(typeof seasonLoad==='function'){ try{ tracked=(await seasonLoad()).tracked||[]; }catch(e){} }
-    h.keep=new Set([JR.me,...tracked].filter(Boolean).map(hideKey)); }
+    // You, the people you track, and whoever you just looked up (one person or a team) keep their names.
+    h.keep=new Set([JR.me,...tracked,...h.focus].filter(Boolean).map(hideKey)); }
   // Numbered in page order, so the winner is Competitor 1 on a Final Places page.
   h.names.clear(); h.schools.clear(); h.keepSchools.clear();
   const rows=[];
@@ -1368,6 +1375,8 @@ async function applyHide(on){
     [...(t.tBodies[0]?.rows||[])].forEach(r=>{ const c=r.cells[i], sc=si>=0?r.cells[si]:null; if(!c) return; const n=entryText(c); if(!n) return;
       c.dataset.jrName=n; if(sc) sc.dataset.jrName=entryText(sc); rows.push({c,sc,n});
       if(sc&&h.keep.has(hideKey(n))) h.keepSchools.add(sc.dataset.jrName); }); });
+  // Numbered by row, counting the people who keep their names, so 2nd place is Competitor 2 whoever is named above.
+  const seen=new Set(); rows.forEach(({n})=>{ if(seen.has(n)) return; seen.add(n); const k=seen.size; if(!h.keep.has(hideKey(n))) h.names.set(n,'Competitor\u00a0'+k); });
   rows.forEach(({c,sc,n})=>{ swapCellText(c,on?shownName(n):null); if(sc) swapCellText(sc,on?shownSchool(sc.dataset.jrName,n):null); });
   // The By judge panel redraws with the new names.
   const sel=document.querySelector('#judge-ranks-panel select'); if(sel) sel.dispatchEvent(new Event('change'));

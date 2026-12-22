@@ -125,7 +125,7 @@ async function prepInit(){
     b.textContent=(tracked.length>1?m.names.join(', ')+': ':'')+'Go to chamber '+m.ch;
     b.addEventListener('click',()=>m.row.scrollIntoView({block:'center',behavior:'smooth'})); bar.appendChild(b); });
   const st=document.createElement('span'); st.className='jr-status';
-  st.textContent=!s||!Object.keys(s.tourns).length?'Hover a judge\u2019s name for their paradigm. Judges you\u2019ve had before get marked here once My season has saved some tournaments: open their results pages and click Show for everyone.'
+  st.textContent=!s||!Object.keys(s.tourns).length?'Hover a judge\u2019s name for their paradigm. Judges you\u2019ve had before get marked here once My season has saved some tournaments: open their results pages and click Show everyone.'
     :(known?`\u21ba marks ${known} of ${judgesN} judges from tournaments you've opened: ranks they gave and how they usually rank (hover for details). `:`None of these ${judgesN} judges are in your saved season yet. `)+'Hover a judge\u2019s name for their paradigm.';
   bar.appendChild(st);
   const at=t.closest('.jr-scroll')||t; at.parentNode.insertBefore(bar,at);

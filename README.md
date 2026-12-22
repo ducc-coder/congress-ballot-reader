@@ -8,12 +8,12 @@ rewarded, where you sat in their order, and how close you were to breaking.
 
 It adds a bar above the results table:
 
-- **Show for everyone:** fills in a "Judge ranks" column, e.g. "Session 3: Rivera 5, Chen 5, Okafor 14 (total 24)".
+- **Show everyone:** fills in a "Judge ranks" column, e.g. "Session 3: Rivera 5, Chen 5, Okafor 14 (total 24)".
   Each rank is colored from green (1) to red (9 or worse), a session where the judges were 5 or more ranks apart is
   marked by a red session label ("S2"), and each judge's name links to their paradigm on Tabroom.
 - **One person:** type a competitor's name to show only their row, highlighted.
 - **A team:** pick a school to fill in and highlight everyone from it.
-- **Judge ranks button on every row:** click it next to any name to fill in just that person. Earlier rows stay filled in.
+- **Ranks button on every row:** click it next to any name to fill in just that person. Earlier rows stay filled in.
 - **By judge:** pick a judge and see the order they ranked their chamber in, next to the other judges' ranks, plus
   an agreement score for every judge in that chamber (how closely their ranks followed the other judges').
 - **Compact table:** once everyone is filled in, Tabroom's own per-judge rank columns are hidden, since the Judge
@@ -23,9 +23,9 @@ It adds a bar above the results table:
   tournament's own first tiebreaker (for example RkPm).
 - **Copy for Sheets / Download CSV:** every judge's rank, one per line (entry, school, session, judge, rank, role,
   session total, split), ready for Google Sheets or Excel.
-- **Hide other names:** for screenshots and sharing. Everyone except you and the people you track shows as
-  "Competitor 1, 2…" and their schools as "School A, B…" (your own school stays), in the table, the By judge panel
-  and copies/downloads. Untick to bring the names back.
+- **Hide other names:** share a chamber or a judge's order without showing who everyone else is. Other people
+  become "Competitor 1, 2…" and their schools "School A, B…", on the page and in copies; you and the people you
+  track keep your names.
 - **Whole tournament on elimination pages:** Semi and Final Chamber Results pages list only that round's ballots.
   When the tournament posts round results pages, each row also gets that person's earlier sessions (prelims, then
   each elim up to this one), so a finalist's row shows their whole tournament.
@@ -36,7 +36,7 @@ It adds a bar above the results table:
   automatically, and you can add teammates. Each tournament shows your judges, ranks and average rank. On a results
   page, a ↺ next to a judge means you've had them before (hover it for the earlier ranks). Tracked people are
   filled in without a click when you open a results page they're on (you can turn that off).
-- **Judges across tournaments:** each time you use "Show for everyone", every judge's numbers on that page are
+- **Judges across tournaments:** each time you use "Show everyone", every judge's numbers on that page are
   saved: people ranked, agreement with the rest of the chamber, and whether they were the parliamentarian.
   "By judge" and "My season" show each judge's record across all the tournaments you've opened.
 - **Your whole season in one click:** on your Tabroom "Competitor Records" page (Tabroom's home link takes you
@@ -61,10 +61,9 @@ The parliamentarian is marked "(parli)" when the tournament counts their rank, o
 
 ## Using it kindly
 Everything it shows is already on Tabroom for anyone signed in; the extension only puts it in one place. Other
-competitors' ranks are there to help you understand what judges reward, not to rate people. Please don't post
-screenshots of someone else's ranks without asking them (tick "Hide other names" first). The extension won't rank
-competitors against each other across tournaments, and it describes how a judge ranks only once it has three
-sessions to go on.
+competitors' ranks are there to help you learn what judges reward, not to rate people, so please don't post them
+with names attached ("Hide other names" swaps them out). The extension won't rank competitors against each other
+across tournaments, and it describes how a judge ranks only once it has three sessions to go on.
 
 ## Install (for testing)
 1. Download this repository (Code > Download ZIP) and unzip it.
@@ -81,7 +80,7 @@ anywhere else. It loads at most a few pages per click, or when you open a result
 Not affiliated with Tabroom or the National Speech & Debate Association.
 
 ## Console snippet (no install)
-`snippet/judge-ranks-snippet.js` does what "Show for everyone" does, without installing anything: open a Congress
+`snippet/judge-ranks-snippet.js` does what "Show everyone" does, without installing anything: open a Congress
 results page, open the browser console, paste the file's contents and press Enter. The other buttons (team, by
 judge, who advanced, export, my season) are in the extension only.
 

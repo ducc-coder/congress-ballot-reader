@@ -75,7 +75,7 @@ function seasonMark(s,tid){
   let any=false;
   for(const [row,rec] of JR.byRow){ const p=s.people[normName(rec.entry)]; if(!row.isConnected||!p) continue;
     const cell=[...row.cells].find(c=>c.dataset.jrText!=null); if(!cell) continue;
-    const lines=cell.querySelectorAll(':scope > .jr-line');
+    const lines=cell.querySelectorAll('.jr-sessions > .jr-line');
     rec.sessions.forEach((x,i)=>{ if(x.raw||!lines[i]) return; const pills=lines[i].querySelectorAll('.jr-pill');
       [...x.judges,...(x.extra||[])].forEach((j,k)=>{ const pill=pills[k]; if(!pill||!plainName(j.name)||pill.querySelector('.jr-seen')) return;
         const fi=(j.first||'').charAt(0).toUpperCase(), before=[];
@@ -84,7 +84,7 @@ function seasonMark(s,tid){
         if(!before.length) return;
         const m=document.createElement('span'); m.className='jr-seen'; m.textContent='\u21ba';
         m.title=`${rec.entry.split(' ')[0]} had ${j.name} before: ${before.join('; ')}`; pill.appendChild(m); any=true; }); }); }
-  if(any){ const lg=document.querySelector('#judge-names-note .jr-legend'); if(lg&&!lg.querySelector('.jr-seen')){ const m=document.createElement('span'); m.className='jr-seen'; m.textContent='\u21ba'; lg.insertBefore(document.createTextNode('\u00b7'),lg.querySelector('button')); lg.insertBefore(m,lg.querySelector('button')); lg.insertBefore(document.createTextNode('judge they\u2019ve had before'),lg.querySelector('button')); } }
+  if(any){ const lg=document.querySelector('#judge-names-note .jr-legend'); if(lg&&!lg.querySelector('.jr-seen')){ const m=document.createElement('span'); m.className='jr-seen'; m.textContent='\u21ba'; lg.insertBefore(document.createTextNode('\u00b7'),lg.querySelector('button')); lg.insertBefore(m,lg.querySelector('button')); lg.insertBefore(document.createTextNode('had before'),lg.querySelector('button')); } }
 }
 // Called after every fill: save, mark, and say what was saved.
 async function seasonAfter(){
@@ -95,7 +95,7 @@ async function seasonAfter(){
 // Judge history across tournaments, under the judge's name in the "By judge" panel.
 JR.judgeExtra=async(e,box)=>{
   const s=await seasonLoad(), tid=new URLSearchParams(location.search).get('tourn_id'), sm=judgeSummary(s,e,tid);
-  box.textContent=sm?`At ${sm.tourns.length} other tournament${sm.tourns.length>1?'s':''} you\u2019ve opened (${sm.tourns.map(t=>tournName(s.tourns[t])).join(', ')}): ${sm.sessions} session${sm.sessions>1?'s':''}, ${sm.people} people ranked`+(sm.r!=null?`; ${agreePhrase(sm.r)}`:`; fewer than ${AGREE_MIN} sessions, so nothing yet on how they usually rank`)+(sm.parli?`, parliamentarian in ${sm.parli}`:'')+'.':'No other tournaments with this judge yet. Judges are saved when you use \u201cShow for everyone\u201d on a results page.';
+  box.textContent=sm?`At ${sm.tourns.length} other tournament${sm.tourns.length>1?'s':''} you\u2019ve opened (${sm.tourns.map(t=>tournName(s.tourns[t])).join(', ')}): ${sm.sessions} session${sm.sessions>1?'s':''}, ${sm.people} people ranked`+(sm.r!=null?`; ${agreePhrase(sm.r)}`:`; fewer than ${AGREE_MIN} sessions, so nothing yet on how they usually rank`)+(sm.parli?`, parliamentarian in ${sm.parli}`:'')+'.':'No other tournaments with this judge yet. Judges are saved when you use \u201cShow everyone\u201d on a results page.';
 };
 function el(tag,cls,text){ const x=document.createElement(tag); if(cls) x.className=cls; if(text!=null) x.textContent=text; return x; }
 function seasonTable(head,rows){ const t=el('table','jr-ptable'); const tr=el('tr'); head.forEach(h=>tr.appendChild(el('th',null,h))); t.appendChild(el('thead')).appendChild(tr);
@@ -185,7 +185,7 @@ async function showSeasonPanel(anchor){
     if(!pp||!Object.keys(pp.at).length){ p.appendChild(el('div','jr-pnote','Nothing saved yet. Open a results page they\u2019re on.')); return; }
     const tids=Object.keys(pp.at).sort((a,b)=>(s.tourns[b]?.seen||0)-(s.tourns[a]?.seen||0));
     p.appendChild(seasonTable(['Tournament','Place','Sessions','Average rank'],tids.map(tid=>{ const a=pp.at[tid];
-      const box=el('div'); const ranks=[];
+      const box=el('div','jr-sessions'); const ranks=[];
       Object.entries(a.sessions).sort(([x],[y])=>x.localeCompare(y,undefined,{numeric:true})).forEach(([lab,ss])=>{
         box.appendChild(sessionLine({label:lab,judges:ss.judges,extra:ss.extra,total:ss.total}));
         ss.judges.forEach(j=>{ if(Number.isFinite(+j.rank)) ranks.push(+j.rank); }); });
@@ -209,10 +209,10 @@ async function showSeasonPanel(anchor){
   // Every judge seen, across tournaments
   const js=Object.values(s.judges).map(J=>({J,sm:judgeSummary(s,J,null)})).filter(x=>x.sm).sort((a,b)=>b.sm.tourns.length-a.sm.tourns.length||b.sm.sessions-a.sm.sessions||a.J.name.localeCompare(b.J.name));
   p.appendChild(el('div','jr-phead',`Judges across tournaments (${js.length})`));
-  if(!js.length){ p.appendChild(el('div','jr-pnote','None yet. Judges are saved when you use \u201cShow for everyone\u201d on a results page.')); }
+  if(!js.length){ p.appendChild(el('div','jr-pnote','None yet. Judges are saved when you use \u201cShow everyone\u201d on a results page.')); }
   else{ const f=el('input'); f.placeholder='Find a judge'; p.appendChild(f); const holder=el('div'); p.appendChild(holder);
     const draw=()=>{ const q=f.value.trim().toLowerCase(); const rows=js.filter(x=>!q||x.J.name.toLowerCase().includes(q)).slice(0,40);
-      holder.textContent=''; holder.appendChild(seasonTable(['Judge','Tournaments','Sessions','People ranked','Ranks like the others?','As parliamentarian'],rows.map(({J,sm})=>[(J.first?J.first.charAt(0).toUpperCase()+J.first.slice(1)+' ':'')+J.name,String(sm.tourns.length),String(sm.sessions),String(sm.people),sm.r==null?`not enough yet (${sm.rSessions} of ${AGREE_MIN} sessions)`:`${agreeWord(sm.r)} (${sm.r.toFixed(2)})`,sm.parli?String(sm.parli):''])));
+      holder.textContent=''; holder.appendChild(seasonTable(['Judge','Tournaments','Sessions','People ranked','Ranks like the others?','As parliamentarian'],rows.map(({J,sm})=>[(J.first?J.first.charAt(0).toUpperCase()+J.first.slice(1)+' ':'')+J.name,String(sm.tourns.length),String(sm.sessions),String(sm.people),sm.r==null?`${sm.rSessions} of ${AGREE_MIN} sessions so far`:`${agreeWord(sm.r)} (${sm.r.toFixed(2)})`,sm.parli?String(sm.parli):''])));
       if(js.length>rows.length&&!q) holder.appendChild(el('div','jr-pnote',`Showing the first ${rows.length}. Type a name to find others.`)); };
     f.addEventListener('input',draw); draw(); }
   const n=Object.keys(s.tourns).length;

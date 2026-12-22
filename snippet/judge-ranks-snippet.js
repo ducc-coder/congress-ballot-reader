@@ -220,7 +220,8 @@ function sessionLine(s){
 }
 function fillCell(c, sessions){
   c.textContent=''; c.dataset.jrText=sessions.map(sessionText).join('\n');
-  sessions.forEach(s=>c.appendChild(sessionLine(s)));
+  const box=document.createElement('div'); box.className='jr-sessions';
+  sessions.forEach(s=>box.appendChild(sessionLine(s))); c.appendChild(box);
 }
 // Every Judge ranks cell is styled here, since Tabroom's CSS would restyle links and spans.
 function addCellStyles(){
@@ -229,13 +230,16 @@ function addCellStyles(){
   const rules=[
     // A line's width is capped so the column wraps instead of squeezing the other columns.
     '.jr-scroll{max-width:100%;overflow-x:auto;}',
-    '.jr-line{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:6px;max-width:360px;margin:3px 0;line-height:1.3;}',
-    '.jr-line.jr-raw{display:block;}',
+    // One grid per cell, so every session's label sits in one column and every session's judges start at the same place.
+    '.jr-sessions{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:4px 6px;max-width:380px;margin:3px 0;line-height:1.3;}',
+    // Tabroom gives every div an empty ::after (a clearfix), which would take a grid cell of its own.
+    '.jr-line{display:contents;}', '.jr-line::before,.jr-line::after,.jr-sessions::after,.jr-sessions::before{content:none !important;display:none !important;}',
+    '.jr-line.jr-raw{display:block;grid-column:1/-1;}',
     '.jr-tags{display:flex;flex-wrap:wrap;align-items:center;gap:3px 4px;}',
     // Tabroom breaks words anywhere (word-break:break-word), which let the table shrink School to one letter.
     'table.jr-compact > * > tr > th, table.jr-compact > * > tr > td{word-break:normal;overflow-wrap:normal;}',
     'table.jr-compact > thead > tr > th, table.jr-compact > thead > tr > th .tablesorter-header-inner{white-space:nowrap;word-break:normal;}',
-    '.jr-sl{min-width:2.1em;color:#5a6b7d;font-size:12px;font-weight:700;}',
+    '.jr-sl{justify-self:start;padding:0 6px;border-radius:8px;color:#5a6b7d;font-size:12px;font-weight:700;line-height:1.6;white-space:nowrap;}',
     '.jr-pill{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;padding:1px 1px 1px 6px;border:1px solid #d5dee8;border-radius:4px;background:#fff;font-size:12.5px;line-height:1.4;}',
     '.jr-pill.jr-num{padding-left:1px;}',
     '.jr-pill.jr-unc{border-style:dashed;}',
@@ -243,7 +247,7 @@ function addCellStyles(){
     '.jr-p{display:inline-block;padding:0 3px;border-radius:3px;background:#e7e1f6;color:#4b3a80;font-size:10px;font-weight:700;line-height:1.5;}',
     'a.jr-judge{color:#1b365d;text-decoration:none;border-bottom:1px dotted #8a9bb0;}',
     'a.jr-judge:hover{border-bottom-style:solid;}',
-    '.jr-sl.jr-sl-split{min-width:0;padding:0 6px;border-radius:8px;background:#8b2323;color:#fff;text-align:center;line-height:1.6;}',
+    '.jr-sl.jr-sl-split{background:#8b2323;color:#fff;}',
     '.jr-hide{display:none !important;}',
     '.jr-seen{margin:0 3px 0 -1px;color:#6b4fbf;font-size:12px;font-weight:700;}',
     'td.jr-break{white-space:nowrap;text-align:left;font-size:12px;}',
@@ -302,15 +306,15 @@ function showNote(before,text){
   const box=document.getElementById('judge-names-note')||document.createElement('div'); box.id='judge-names-note';
   box.style.cssText='margin:8px 0;padding:8px 10px;background:#fff8e1;border:1px solid #e0c060;border-radius:4px;font-size:13px;line-height:1.4;';
   box.textContent='';
-  const msg=document.createElement('div'); msg.textContent=text+' Reload the page to undo.'; box.appendChild(msg);
+  const msg=document.createElement('div'); msg.textContent=text; box.appendChild(msg);
   const lg=document.createElement('div'); lg.className='jr-legend';
   lg.append('Ranks:'); [1,3,5,7].forEach(r=>lg.append(chip(r))); lg.append(chip('9+'));
   const sp=document.createElement('span'); sp.className='jr-sl jr-sl-split'; sp.textContent='S';
   const pm=document.createElement('span'); pm.className='jr-p'; pm.textContent='P';
-  lg.append('\u00b7',sp,'session where judges were 5+ ranks apart \u00b7',pm,'parliamentarian');
+  lg.append('\u00b7',sp,'judges 5+ apart \u00b7',pm,'parli');
   const hasRaw=[...document.querySelectorAll('table')].some(t=>t.tHead&&t.tHead.rows[0]&&rawColumns(headTexts(t)).length);
   if(hasRaw){ const b=document.createElement('button'); b.type='button'; b.className='jr-mini';
-    const label=()=>{ b.textContent=JR.compact===false?'Hide extra Tabroom columns':'Show all Tabroom columns'; };
+    const label=()=>{ b.textContent=JR.compact===false?'Fewer columns':'All columns'; };
     label(); b.addEventListener('click',()=>{ compactColumns(JR.compact===false); label(); }); lg.appendChild(b); }
   box.appendChild(lg);
   if(before.parentNode.classList.contains('jr-scroll')) before=before.parentNode;
@@ -320,7 +324,7 @@ function showNote(before,text){
 // ---- export: one line per judge's rank ----
 // Names as shown while "Hide other names" is on (ui.js turns it on): everyone except you and the people you track.
 // Your own school stays readable on every row (a teammate's row showing "School C" next to yours would give it away).
-JR.hide={on:false, keep:new Set(), keepSchools:new Set(), names:new Map(), schools:new Map()};
+JR.hide={on:false, keep:new Set(), focus:[], keepSchools:new Set(), names:new Map(), schools:new Map()};
 const hideKey=n=>(n||'').replace(/\s+/g,' ').trim().toLowerCase();
 function shownName(n){ const h=JR.hide; if(!h.on||!n||h.keep.has(hideKey(n))) return n;
   if(!h.names.has(n)) h.names.set(n,'Competitor\u00a0'+(h.names.size+1)); return h.names.get(n); }
@@ -647,16 +651,16 @@ async function run(opts={}){
       // Only trust the shared slot order if every slot reads as one judge's ballot (no rank 1-10 given twice).
       const oneOrder=(names,s)=>{const n=(entries[me][s]||[]).length; for(let k=0;k<n;k++){const v=names.map(x=>entries[x][s]?.[k]).filter(v=>v!=null); const mx=Math.max(...v); const real=v.filter(x=>x<mx); if(new Set(real).size!==real.length) return false;} return true;};
       for(const s of Object.keys(slotNames)){ const ro=rosters[s]; if(!ro) continue; const m=Object.keys(entries).filter(n=>ro.has(norm(n))&&entries[n][s]&&entries[n][s].length===entries[me][s]?.length);
-        if(!oneOrder(m,s)){ members[s]=new Set([me]); note+=` In session ${s} the Ballots column doesn't list judges in the same order for everyone, so only your own row gets judge names there.`; fromPairings.push(s); continue; }
+        if(!oneOrder(m,s)){ members[s]=new Set([me]); note+=` Session ${s}: only your row gets judge names.`; fromPairings.push(s); continue; }
         members[s]=new Set(m); fromPairings.push(s); }
       if(fromPairings.length) note+=` Chamber rosters for session${fromPairings.length>1?'s':''} ${fromPairings.join(', ')} come from the posted pairings.`;
       for(const [g,ss0] of Object.entries(groups)){
         const ss=ss0.filter(s=>!fromPairings.includes(String(s)));
         if(!ss.length) continue;
         const r=findChamber(entries,me,ss);
-        if(!r||r.error){ note+=` Couldn't tell who else was in ${g||'your chamber'}, probably because this page doesn't list everyone, so only your own row gets judge names.`; continue; }
+        if(!r||r.error){ note+=` Couldn't tell who else was in ${g||'your chamber'}, so only your row gets judge names.`; continue; }
         const set=new Set(r.sure); ss.forEach(s=>members[s]=set);
-        note+=` ${g||'Your chamber'}: judge names shown for the ${set.size} people who must have been in it.`+(r.solutions>1?` ${r.maybe.length} more might have been, so they get numbers only.`:'')+(r.unplaceable.length?` ${r.unplaceable.length} ${r.unplaceable.length>1?'people weren\u2019t':'person wasn\u2019t'} in any judge\u2019s top 10, which leaves no way to tell which chamber they were in, so their ranks show without judge names.`:'');
+        note+=` ${g||'Your chamber'}: judges named for ${set.size} people.`+(r.solutions>1||r.unplaceable.length?` ${r.maybe.length+r.unplaceable.length} others couldn\u2019t be placed in a chamber, so they get ranks only.`:'');
       }
     } else note+=' Could not find your row on this page, so judge names are left off.';
   } else if(!note) note='Could not find your ballots for this tournament, so judge names are left off.';

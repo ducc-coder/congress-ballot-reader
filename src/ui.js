@@ -15,7 +15,7 @@ function addBarStyles(){
       '#judge-ranks-bar .jr-btn.jr-light:hover,#judge-ranks-panel .jr-btn.jr-light:hover{background:#e8eef5;}',
       '#judge-ranks-bar .jr-or{color:#555;}',
       '#judge-ranks-bar .jr-break-row{flex-basis:100%;height:0;}',
-      '#judge-ranks-bar input{width:220px;padding:6px 8px;border:1px solid #9aaabb;border-radius:4px;background:#fff;color:#222;}',
+      '#judge-ranks-bar input{width:170px;padding:6px 8px;border:1px solid #9aaabb;border-radius:4px;background:#fff;color:#222;}',
       '#judge-ranks-bar select,#judge-ranks-panel select{max-width:280px;padding:5px 6px;border:1px solid #9aaabb;border-radius:4px;background:#fff;color:#222;}',
       '#judge-ranks-bar .jr-status{color:#555;}',
       '#judge-ranks-bar .jr-anon{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:#1b365d;}',
@@ -38,7 +38,7 @@ function addBarStyles(){
       '#judge-ranks-panel input[type=checkbox]{width:auto;margin-right:6px;vertical-align:middle;}',
       '#judge-ranks-panel .jr-auto{display:block;margin-top:8px;font-size:13px;}',
       '#judge-ranks-panel .jr-foot{margin-top:12px;}',
-      'table td button.jr-row.jr-row{all:revert;display:inline-block;margin:0 0 0 8px;padding:1px 7px;border:1px solid #9aaabb;border-radius:10px;background:#fff;color:#1b365d;font:600 11px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;white-space:normal;word-break:normal;overflow-wrap:normal;text-align:center;cursor:pointer;vertical-align:middle;width:auto;height:auto;text-transform:none;}',
+      'table td button.jr-row.jr-row{all:revert;display:block;width:fit-content;margin:4px 0 0;padding:1px 8px;border:1px solid #9aaabb;border-radius:10px;background:#fff;color:#1b365d;font:600 11px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;white-space:normal;word-break:normal;overflow-wrap:normal;text-align:center;cursor:pointer;vertical-align:middle;width:auto;height:auto;text-transform:none;}',
       // The button may wrap to "Judge / ranks": Tabroom fits wide tables (10 judge columns) by squeezing every column,
       // and a button that can't wrap would stop the Entry column squeezing and push the table under the sidebar.
       'table td button.jr-row.jr-row:hover{background:#e8eef5;}',
@@ -77,24 +77,24 @@ function initBar(){
   const schools=[...new Set(people.map(p=>p.school).filter(Boolean))].sort();
   addBarStyles();
   const bar=document.createElement('div'); bar.id='judge-ranks-bar';
-  bar.innerHTML='<span class="jr-label">Judge ranks:</span><button type="button" class="jr-btn" data-a="all">Show for everyone</button>'
-    +'<span class="jr-or">or one person:</span><input list="judge-ranks-names" placeholder="Type a name"><button type="button" class="jr-btn jr-light" data-a="one">Show</button>'
-    +(schools.length?'<span class="jr-or">or a team:</span><select data-r="team"><option value="">Pick a school</option></select><button type="button" class="jr-btn jr-light" data-a="team">Show team</button>':'')
-    +'<span class="jr-break-row"></span><span class="jr-label">More:</span>'
+  bar.innerHTML='<span class="jr-label">Judge ranks:</span><button type="button" class="jr-btn" data-a="all">Show everyone</button>'
+    +'<input list="judge-ranks-names" placeholder="or one person\u2026"><button type="button" class="jr-btn jr-light" data-a="one">Show</button>'
+    +(schools.length?'<select data-r="team"><option value="">or a team\u2026</option></select><button type="button" class="jr-btn jr-light" data-a="team">Show</button>':'')
+    +'<span class="jr-break-row"></span>'
     +'<button type="button" class="jr-btn jr-light" data-a="judge" title="Pick a judge and see the order they ranked their chamber in">By judge</button>'
     // Only offered when the sidebar has a next round to compare with.
     +(breakCheck().error?'':'<button type="button" class="jr-btn jr-light" data-a="break" title="Mark who advanced to the next round, and how far everyone else was from the break">Who advanced?</button>')
     +'<button type="button" class="jr-btn jr-light" data-a="copy" title="Copy every judge\u2019s rank, one per line, to paste into Google Sheets or Excel">Copy for Sheets</button>'
     +'<button type="button" class="jr-btn jr-light" data-a="csv" title="Download every judge\u2019s rank as a CSV file">Download CSV</button>'
     +'<button type="button" class="jr-btn jr-light" data-a="season" title="Your results across tournaments, and every judge\u2019s record, saved in this browser only">My season</button>'
-    +'<label class="jr-anon" title="For screenshots and sharing: everyone except you and the people you track shows as Competitor 1, 2\u2026, with schools as School A, B\u2026 Copies and downloads use them too."><input type="checkbox" data-r="hide">Hide other names</label>'
+    +'<label class="jr-anon" title="Share a chamber without showing who everyone else is: other people become Competitor 1, 2\u2026 here and in copies. You and the people you track keep your names."><input type="checkbox" data-r="hide">Hide other names</label>'
     +'<span id="judge-ranks-status" class="jr-status"></span><datalist id="judge-ranks-names"></datalist>';
   const dl=bar.querySelector('datalist'); names.forEach(n=>{const o=document.createElement('option'); o.value=n; dl.appendChild(o);});
   const ts=bar.querySelector('[data-r="team"]'); if(ts) schools.forEach(s=>{const o=document.createElement('option'); o.value=s; o.textContent=s+' ('+people.filter(p=>p.school===s).length+')'; ts.appendChild(o);});
   first.parentNode.insertBefore(bar,first);
   const status=bar.querySelector('#judge-ranks-status');
   bar.querySelector('[data-r="hide"]').addEventListener('change',async e=>{ await applyHide(e.target.checked);
-    status.textContent=e.target.checked?'Other names hidden: everyone except you and the people you track is now Competitor 1, 2\u2026, here and in copies and downloads.':'Names shown again.'; });
+    status.textContent=e.target.checked?'Names hidden, here and in copies.':'Names shown.'; });
   bar.querySelector('input').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();bar.querySelector('[data-a="one"]').click();}});
   // Runs one task at a time and reports in the status line. A click made while another task is loading
   // (such as the automatic fill when the page opens) waits its turn instead of being dropped.
@@ -110,7 +110,9 @@ function initBar(){
   const say=m=>{status.textContent=m;};
   const go=(only,scroll)=>task(only?'Loading '+(only instanceof Set?'the team':only)+'…':'Loading…',async()=>{
     document.querySelectorAll('tr').forEach(r=>r.style.background='');
+    JR.hide.focus=only instanceof Set?[...only]:only?[only]:[];
     await run({only, scroll, say});
+    if(JR.hide.on) await applyHide(true);
   });
   // Export and the judge view need every row filled in first.
   const ensureAll=async()=>{ if(!JR.full){ status.textContent='Filling in everyone first…'; await run({say:()=>{}}); } };
@@ -119,7 +121,7 @@ function initBar(){
     if(a==='all') return go(null,true);
     if(a==='one'){ const only=bar.querySelector('input').value.trim(); if(!only){ status.textContent='Type a name first.'; return; } return go(only,true); }
     if(a==='team'){ const s=ts.value; if(!s){ status.textContent='Pick a school first.'; return; } return go(new Set(people.filter(p=>p.school===s).map(p=>p.name)),true); }
-    if(a==='judge') return task('Loading…',async()=>{ await ensureAll(); showJudgePanel(bar); return 'Pick a judge in the box below.'; });
+    if(a==='judge') return task('Loading…',async()=>{ await ensureAll(); showJudgePanel(bar); return ' '; });
     if(a==='break') return task('Checking who advanced…',async()=>{
       const info=await breakInfo(pageGetter(),new URLSearchParams(location.search).get('tourn_id'));
       if(info.error) return info.error;
@@ -127,7 +129,7 @@ function initBar(){
       return r.shown?`Added a Break column by comparing with the ${info.next} page`+(r.tbName&&r.tbName!=='Place'?`, measured in ${r.tbName} (the tournament\u2019s first tiebreaker).`:'.'):'Couldn\u2019t find the Place or tiebreaker columns on this page.'; });
     if(a==='copy') return task('Loading…',async()=>{ await ensureAll(); const rows=exportRows();
       if(rows.length<2) return 'Nothing to copy yet.';
-      if(await copyText(toTSV(rows))) return `Copied ${rows.length-1} ranks. Paste into Google Sheets or Excel.`;
+      if(await copyText(toTSV(rows))) return `Copied ${rows.length-1} ranks for Sheets or Excel.`;
       return `Your browser blocked copying, so I downloaded ${downloadCSV(rows)} instead.`; });
     if(a==='season') return task('Opening your season\u2026',async()=>{ await showSeasonPanel(bar); return ' '; });
     if(a==='csv') return task('Loading…',async()=>{ await ensureAll(); const rows=exportRows(); if(rows.length<2) return 'Nothing to export yet.'; return `Downloaded ${downloadCSV(rows)} (${rows.length-1} ranks).`; });
@@ -138,7 +140,7 @@ function initBar(){
     const i=[...h.cells].findIndex(c=>c.textContent.trim()==='Entry'); if(i<0) return;
     [...(t.tBodies[0]?.rows||[])].forEach(r=>{
       const c=r.cells[i]; const n=entryText(c); if(!n||c.querySelector('.jr-row')) return;
-      const b=document.createElement('button'); b.type='button'; b.className='jr-row'; b.textContent='Judge ranks'; b.title='Show '+n+'\u2019s judge ranks';
+      const b=document.createElement('button'); b.type='button'; b.className='jr-row'; b.textContent='Ranks'; b.title='Show '+n+'\u2019s judge ranks';
       b.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); go(n,false); });
       c.appendChild(b);
     });
@@ -161,7 +163,8 @@ function swapCellText(c,text){
 async function applyHide(on){
   const h=JR.hide; h.on=on;
   if(on){ let tracked=[]; if(typeof seasonLoad==='function'){ try{ tracked=(await seasonLoad()).tracked||[]; }catch(e){} }
-    h.keep=new Set([JR.me,...tracked].filter(Boolean).map(hideKey)); }
+    // You, the people you track, and whoever you just looked up (one person or a team) keep their names.
+    h.keep=new Set([JR.me,...tracked,...h.focus].filter(Boolean).map(hideKey)); }
   // Numbered in page order, so the winner is Competitor 1 on a Final Places page.
   h.names.clear(); h.schools.clear(); h.keepSchools.clear();
   const rows=[];
@@ -170,6 +173,8 @@ async function applyHide(on){
     [...(t.tBodies[0]?.rows||[])].forEach(r=>{ const c=r.cells[i], sc=si>=0?r.cells[si]:null; if(!c) return; const n=entryText(c); if(!n) return;
       c.dataset.jrName=n; if(sc) sc.dataset.jrName=entryText(sc); rows.push({c,sc,n});
       if(sc&&h.keep.has(hideKey(n))) h.keepSchools.add(sc.dataset.jrName); }); });
+  // Numbered by row, counting the people who keep their names, so 2nd place is Competitor 2 whoever is named above.
+  const seen=new Set(); rows.forEach(({n})=>{ if(seen.has(n)) return; seen.add(n); const k=seen.size; if(!h.keep.has(hideKey(n))) h.names.set(n,'Competitor\u00a0'+k); });
   rows.forEach(({c,sc,n})=>{ swapCellText(c,on?shownName(n):null); if(sc) swapCellText(sc,on?shownSchool(sc.dataset.jrName,n):null); });
   // The By judge panel redraws with the new names.
   const sel=document.querySelector('#judge-ranks-panel select'); if(sel) sel.dispatchEvent(new Event('change'));
