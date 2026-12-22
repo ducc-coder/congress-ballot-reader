@@ -15,7 +15,10 @@ function addBarStyles(){
       '#judge-ranks-bar .jr-btn.jr-light:hover,#judge-ranks-panel .jr-btn.jr-light:hover{background:#e8eef5;}',
       '#judge-ranks-bar .jr-or{color:#555;}',
       '#judge-ranks-bar .jr-break-row{flex-basis:100%;height:0;}',
+      // A box and its Show button stay together when the bar wraps.
+      '#judge-ranks-bar .jr-grp{display:inline-flex;align-items:center;gap:6px;}',
       '#judge-ranks-bar input{width:170px;padding:6px 8px;border:1px solid #9aaabb;border-radius:4px;background:#fff;color:#222;}',
+      '#judge-ranks-bar select{width:180px;}',
       '#judge-ranks-bar select,#judge-ranks-panel select{max-width:280px;padding:5px 6px;border:1px solid #9aaabb;border-radius:4px;background:#fff;color:#222;}',
       '#judge-ranks-bar .jr-status{color:#555;}',
       '#judge-ranks-bar .jr-anon{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:#1b365d;}',
@@ -78,8 +81,8 @@ function initBar(){
   addBarStyles();
   const bar=document.createElement('div'); bar.id='judge-ranks-bar';
   bar.innerHTML='<span class="jr-label">Judge ranks:</span><button type="button" class="jr-btn" data-a="all">Show everyone</button>'
-    +'<input list="judge-ranks-names" placeholder="or one person\u2026"><button type="button" class="jr-btn jr-light" data-a="one">Show</button>'
-    +(schools.length?'<select data-r="team"><option value="">or a team\u2026</option></select><button type="button" class="jr-btn jr-light" data-a="team">Show</button>':'')
+    +'<span class="jr-grp"><input list="judge-ranks-names" placeholder="or one person\u2026"><button type="button" class="jr-btn jr-light" data-a="one">Show</button></span>'
+    +(schools.length?'<span class="jr-grp"><select data-r="team"><option value="">or a team\u2026</option></select><button type="button" class="jr-btn jr-light" data-a="team">Show</button></span>':'')
     +'<span class="jr-break-row"></span>'
     +'<button type="button" class="jr-btn jr-light" data-a="judge" title="Pick a judge and see the order they ranked their chamber in">By judge</button>'
     // Only offered when the sidebar has a next round to compare with.

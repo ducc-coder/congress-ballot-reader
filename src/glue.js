@@ -149,7 +149,7 @@ async function run(opts={}){
       }
     } else note+=' Could not find your row on this page, so judge names are left off.';
   } else if(!note) note='Could not find your ballots for this tournament, so judge names are left off.';
-  if(jsonOnly) note='Judge names come straight from this page.';
+  if(jsonOnly) note='Judge names from this page.';
   // 4. draw the column
   // Big national pages: JSON with each judge's "Last,F" name, and chair:1 for the parliamentarian.
   const jsonSessions=s=>{const o=JSON.parse(s);return Object.entries(o).map(([sess,v])=>{const J=v.judges||{},R=v.results||{};
@@ -207,7 +207,7 @@ async function run(opts={}){
     });
   });
   document.querySelectorAll('table').forEach(t=>{const head=t.tHead&&t.tHead.rows[0]; if(!head) return; [...head.cells].forEach(c=>{if(c.textContent.trim()==='Ballots'){c.style.setProperty('display','table-cell','important');c.textContent='Judge ranks';}})});
-  if(combined) note=`Each row also shows the earlier sessions (${RP.filter(pg=>rpLv(pg.label)<pageLv).map(p=>p.label).join(', ')}), from the tournament's posted round results pages. `+note;
+  if(combined) note=`Earlier sessions (${RP.filter(pg=>rpLv(pg.label)<pageLv).map(p=>p.label).join(', ')}) added from the round results pages. `+note;
   const rrS=Object.keys(RR.names);
   if(rrS.length) note=`Judge names for everyone in session${rrS.length>1?'s':''} ${rrS.join(', ')} come from the tournament's posted round results pages.`+(rrS.length&&Object.keys(slotNames).every(s=>rrS.includes(s))?'':' '+note.trim());
   // Every row's Judge ranks cell now holds its ranks, so Tabroom's own rank columns only repeat them: hide them,

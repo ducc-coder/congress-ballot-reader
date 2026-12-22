@@ -64,30 +64,31 @@ for n in range(1, 4):
     title_card(qs[:n] + [blank] * (3 - n) + [(" ", 21, MED, GOLD)], 1100)
 title_card(qs + [sub], 2400)
 
-# 2. Results page: click "Show for everyone", ranks appear line by line
+# 2. Results page: click "Show everyone", ranks appear line by line
 s1 = img('screenshot-1-judge-ranks.png')
 BG = (250, 250, 250)
-lines = [417, 449, 480, 511, 543, 575, 606, 637, 669, 701, 732]
+lines = [354, 387, 419, 452, 484, 517, 549, 581, 613, 645, 677]
 def masked(n_visible):
     im = s1.copy(); d = ImageDraw.Draw(im)
-    top = 400 if n_visible == 0 else lines[n_visible - 1] + 16
+    top = 340 if n_visible == 0 else lines[n_visible - 1] + 16
     if n_visible < len(lines):
-        d.rectangle((352, top, 882, 752), fill=BG)
+        d.rectangle((352, top, 882, 692), fill=BG)
+        d.rectangle((344, 703, 882, 800), fill=im.getpixel((800, 750)))  # the next row fills in too
     return im
 cap = caption("One click on any Congress results page")
-B1 = (30, 100, 1110, 748); Z1 = (345, 392, 945, 752)
+B1 = (30, 100, 1110, 748); Z1 = (345, 332, 945, 692)
 add(frame(masked(0), cap, B1, cursor=(300, 150)), 900)
-add(frame(masked(0), cap, B1, cursor=(250, 140), ring=(160, 116, 328, 158)), 800)
+add(frame(masked(0), cap, B1, cursor=(235, 138), ring=(160, 112, 306, 156)), 800)
 for n in range(1, len(lines) + 1):
-    add(frame(masked(n), caption("The whole chamber, judge by judge"), B1, cursor=(250, 140)), 140)
+    add(frame(masked(n), caption("The whole chamber, judge by judge"), B1, cursor=(235, 138)), 140)
 add(frame(s1, caption("The whole chamber, judge by judge"), B1), 1200)
 add(frame(s1, caption("Every session, every judge, every rank",
                       "P = parliamentarian  ·  colors show good and bad ranks"), Z1), 3200)
 
 # 3. By judge
 s2 = img('screenshot-2-by-judge.png')
-add(frame(s2, caption("See how each judge ranked the chamber", "and how much they agreed with the other judges"),
-          box=(50, 30, 900, 540), ring=(64, 180, 598, 208)), 3200)
+add(frame(s2, caption("See how each judge ranked the chamber", "and how closely their ranks matched the others"),
+          box=(50, 30, 900, 540), ring=(64, 196, 557, 227)), 3200)
 
 # 4. Pairings prep + paradigm hover
 s3 = img('screenshot-3-pairings-prep.png')
@@ -107,7 +108,14 @@ title_card([("Congress Ballot Reader for Tabroom", 34, BOLD, WHITE),
 # One shared palette keeps the GIF small and avoids color flicker between frames
 sheet = Image.new('RGB', (W // 2, (H // 2) * len(frames)))
 for i, f in enumerate(frames): sheet.paste(f.resize((W // 2, H // 2)), (0, (H // 2) * i))
-pal = sheet.quantize(colors=255, method=Image.MEDIANCUT)
+# The extension's own colors (rank chips 1-9, the red split label, parliamentarian tag, highlighted row) are
+# small on screen, so a palette made from the frames alone drops them; they get reserved slots.
+import colorsys
+def hsl(h, s_, l): r, g, b = colorsys.hls_to_rgb(h / 360, l, s_); return (round(r * 255), round(g * 255), round(b * 255))
+keep = [hsl(120 - (v - 1) * 15, .65, .84) for v in range(1, 10)]
+keep += [(139, 35, 35), (231, 225, 246), (75, 58, 128), (255, 243, 196), (107, 79, 191), (244, 196, 48), (27, 54, 93)]
+base = sheet.quantize(colors=256 - len(keep), method=Image.MEDIANCUT).getpalette()[:3 * (256 - len(keep))]
+pal = Image.new('P', (1, 1)); pal.putpalette(base + [c for rgb in keep for c in rgb])
 q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
 path = os.path.join(out_dir, 'demo.gif')
 q[0].save(path, save_all=True, append_images=q[1:], duration=durs, loop=0, optimize=True, disposal=1)

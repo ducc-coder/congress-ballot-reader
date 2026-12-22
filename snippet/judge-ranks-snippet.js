@@ -414,7 +414,7 @@ function showJudgePanel(anchor){
   let lastGroup=null, og=null;
   list.forEach((e,i)=>{ const g=e.label+', '+e.chamberLabel+' ('+e.group.filter(x=>!x.parli).map(x=>x.name).sort().join(', ')+')';
     if(e.group!==lastGroup){ og=document.createElement('optgroup'); og.label=g; sel.appendChild(og); lastGroup=e.group; }
-    const o=document.createElement('option'); o.value=i; o.textContent=e.name+(e.parli?' (parli)':'')+' \u00b7 '+e.rows.length+' ranked'+(e.agree&&e.agree.r!=null?' \u00b7 agreement '+e.agree.r.toFixed(2):''); og.appendChild(o); });
+    const o=document.createElement('option'); o.value=i; o.textContent=e.name+(e.parli?' (parli)':'')+' \u00b7 '+e.rows.length+' ranked'+(e.agree&&e.agree.r!=null?' \u00b7 '+agreeWord(e.agree.r)+' ('+e.agree.r.toFixed(2)+')':''); og.appendChild(o); });
   const draw=()=>{ const e=list[+sel.value]; body.textContent='';
     const h=document.createElement('div'); h.className='jr-phead'; h.append(judgeLabel(e)+'. ');
     const a=judgeNode(e); a.textContent='Paradigm'; h.append(a); body.appendChild(h);
@@ -422,10 +422,10 @@ function showJudgePanel(anchor){
     if(JR.judgeExtra){ const x=document.createElement('div'); x.className='jr-psub'; body.appendChild(x); JR.judgeExtra(e,x).catch(()=>x.remove()); }
     // How each judge in this chamber lined up with the others.
     const ag=document.createElement('table'); ag.className='jr-ptable jr-agree';
-    ag.innerHTML='<thead><tr><th>Judge</th><th title="Correlation between this judge\u2019s ranks and the average of the other judges\u2019 ranks for the same people: 1 is perfect agreement, 0 is none, below 0 is the opposite order">Agreement with the others</th><th title="On average, how many ranks this judge was from the other judges\u2019 average for the same person">Ranks off, on average</th><th>People</th></tr></thead><tbody></tbody>';
+    ag.innerHTML='<thead><tr><th>Judge</th><th title="Correlation between this judge\u2019s ranks and the average of the other judges\u2019 ranks for the same people: 1 is perfect agreement, 0 is none, below 0 is the opposite order">Ranks like the others?</th><th title="On average, how many ranks this judge was from the other judges\u2019 average for the same person">Avg. ranks apart</th><th>People</th></tr></thead><tbody></tbody>';
     e.group.slice().sort((x,y)=>(y.agree?.r??-9)-(x.agree?.r??-9)).forEach(x=>{ const tr=document.createElement('tr'); if(x===e) tr.className='jr-sel';
       [x.name+(x.parli?' (parli)':''),agreeText(x.agree),x.agree?x.agree.diff.toFixed(1):'',String(x.rows.length)].forEach(v=>{const c=document.createElement('td'); c.textContent=v; tr.appendChild(c);}); ag.tBodies[0].appendChild(tr); });
-    const cap=document.createElement('div'); cap.className='jr-psub'; cap.textContent='How closely each judge\u2019s ranks matched the rest of this chamber (hover the headings for how it\u2019s worked out). One session is a small sample, and judges can rank differently for good reasons; their paradigm often says why.';
+    const cap=document.createElement('div'); cap.className='jr-psub'; cap.textContent='How closely each judge\u2019s ranks matched the rest of the chamber. One session is a small sample, and judges can rank differently for good reasons (their paradigm often says why).';
     body.append(cap,ag);
     const cap2=document.createElement('div'); cap2.className='jr-psub'; cap2.textContent=`${e.name}\u2019s ranks:`; body.appendChild(cap2);
     const t=document.createElement('table'); t.className='jr-ptable';
@@ -664,7 +664,7 @@ async function run(opts={}){
       }
     } else note+=' Could not find your row on this page, so judge names are left off.';
   } else if(!note) note='Could not find your ballots for this tournament, so judge names are left off.';
-  if(jsonOnly) note='Judge names come straight from this page.';
+  if(jsonOnly) note='Judge names from this page.';
   // 4. draw the column
   // Big national pages: JSON with each judge's "Last,F" name, and chair:1 for the parliamentarian.
   const jsonSessions=s=>{const o=JSON.parse(s);return Object.entries(o).map(([sess,v])=>{const J=v.judges||{},R=v.results||{};
@@ -722,7 +722,7 @@ async function run(opts={}){
     });
   });
   document.querySelectorAll('table').forEach(t=>{const head=t.tHead&&t.tHead.rows[0]; if(!head) return; [...head.cells].forEach(c=>{if(c.textContent.trim()==='Ballots'){c.style.setProperty('display','table-cell','important');c.textContent='Judge ranks';}})});
-  if(combined) note=`Each row also shows the earlier sessions (${RP.filter(pg=>rpLv(pg.label)<pageLv).map(p=>p.label).join(', ')}), from the tournament's posted round results pages. `+note;
+  if(combined) note=`Earlier sessions (${RP.filter(pg=>rpLv(pg.label)<pageLv).map(p=>p.label).join(', ')}) added from the round results pages. `+note;
   const rrS=Object.keys(RR.names);
   if(rrS.length) note=`Judge names for everyone in session${rrS.length>1?'s':''} ${rrS.join(', ')} come from the tournament's posted round results pages.`+(rrS.length&&Object.keys(slotNames).every(s=>rrS.includes(s))?'':' '+note.trim());
   // Every row's Judge ranks cell now holds its ranks, so Tabroom's own rank columns only repeat them: hide them,

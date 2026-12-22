@@ -62,7 +62,7 @@ https://github.com/ducc-coder/congress-ballot-reader/blob/main/PRIVACY.md
 - Icon: extension/icons/icon128.png (done).
 - Screenshots, 1280x800 (done). Every student and judge name is replaced with a made-up one, and the paradigm in
   screenshot 3 is sample text:
-  1. screenshot-1-judge-ranks.png: "Show for everyone", every session from prelims to the final.
-  2. screenshot-2-by-judge.png: one chamber in each judge's order, with agreement.
+  1. screenshot-1-judge-ranks.png: "Show everyone", every session from prelims to the final.
+  2. screenshot-2-by-judge.png: one chamber in each judge's order, and how closely each judge's ranks matched the others.
   3. screenshot-3-pairings-prep.png: judge prep marks and a paradigm preview.
   4. screenshot-4-compare.png: My season, Compare two people.
