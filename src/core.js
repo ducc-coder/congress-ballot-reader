@@ -1,99 +1,298 @@
 // ---- core logic (no DOM) ----
-function parseR(s){
-  const segs=s.replace(/\s+/g,'').split(')').filter(x=>x.startsWith('R'));
-  const out=[]; let expect=1;
-  for(const seg of segs){
-    const m=seg.match(/^R(\d+)\|(.*)\|\((\d+)$/); if(!m){out.push({raw:seg+')'});continue;}
-    const head=m[1], rest=m[2]===''?[]:m[2].split('|').map(Number), total=+m[3];
-    let best=null;
-    for(let k=1;k<head.length;k++){
-      const rd=+head.slice(0,k), first=+head.slice(k);
-      const ranks=[first,...rest]; const sum=ranks.reduce((a,b)=>a+b,0);
-      const score=(sum===total?2:0)+(rd===expect?1:0);
-      if(!best||score>best.score) best={score,round:rd,ranks,total};
+
+// The Ballots column as sessions: "R13|5|(8)" is round 1, ranks 3 and 5, total 8.
+function parseBallots(text) {
+  const segments = text
+    .replace(/\s+/g, '')
+    .split(')')
+    .filter(part => part.startsWith('R'));
+  const sessions = [];
+  let expectedRound = 1;
+
+  for (const segment of segments) {
+    const match = segment.match(/^R(\d+)\|(.*)\|\((\d+)$/);
+    if (!match) {
+      sessions.push({ raw: segment + ')' });
+      continue;
     }
-    out.push(best); expect=best.round+1;
+    const digits = match[1];
+    const rest = match[2] === '' ? [] : match[2].split('|').map(Number);
+    const total = +match[3];
+    let best = null;
+
+    for (let split = 1; split < digits.length; split++) {
+      const round = +digits.slice(0, split);
+      const first = +digits.slice(split);
+      const ranks = [first, ...rest];
+      const sum = ranks.reduce((a, b) => a + b, 0);
+      const score = (sum === total ? 2 : 0) + (round === expectedRound ? 1 : 0);
+      if (!best || score > best.score) best = { score, round, ranks, total };
+    }
+
+    sessions.push(best);
+    expectedRound = best.round + 1;
   }
-  return out;
+
+  return sessions;
 }
-// Name each slot of each session using the user's own ballots.
-// userSess: {s:[ranks]}, hist: {s:{chamber, judges:[{name,rank}]}}
-function cap(n){return n.replace(/(^|[\s'-])([a-z])/g,(m,a,b)=>a+b.toUpperCase());}
+
+// The same name typed or spaced differently counts as one person.
+const normalizeName = name => (name || '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+// A set of ranks as text, whatever order they came in: two rows match when these do.
+const rankKey = ranks =>
+  ranks
+    .slice()
+    .sort((a, b) => a - b)
+    .join(',');
+
+function capitalizeName(name) {
+  return name.replace(
+    /(^|[\s'-])([a-z])/g,
+    (match, before, letter) => before + letter.toUpperCase(),
+  );
+}
+
 // Label one row: a tied pair of judges is ambiguous only when this row's ranks from them differ.
-function labelRow(nm, ranks){
-  const out=ranks.map(String); const done=new Set();
-  nm.forEach((x,k)=>{ if(done.has(k)) return; if(Array.isArray(x)){ const grp=nm.map((y,i)=>Array.isArray(y)&&y.join()===x.join()?i:-1).filter(i=>i>=0); grp.forEach(i=>done.add(i));
-      const same=grp.every(i=>ranks[i]===ranks[grp[0]]);
-      grp.forEach((i,j)=>{ out[i]=same?`${x[j]} ${ranks[i]}`:`${x.join(' or ')} ${ranks[i]}`; }); }
-    else out[k]=x?`${x} ${ranks[k]}`:`? ${ranks[k]}`; });
-  return out.join(', ');
+function labelRow(slotNames, ranks) {
+  const labels = ranks.map(String);
+  const done = new Set();
+
+  slotNames.forEach((slotName, slot) => {
+    if (done.has(slot)) return;
+
+    if (Array.isArray(slotName)) {
+      const tiedSlots = slotNames
+        .map((other, i) => (Array.isArray(other) && other.join() === slotName.join() ? i : -1))
+        .filter(i => i >= 0);
+      tiedSlots.forEach(i => done.add(i));
+      const sameRank = tiedSlots.every(i => ranks[i] === ranks[tiedSlots[0]]);
+      tiedSlots.forEach((tiedSlot, order) => {
+        labels[tiedSlot] = sameRank
+          ? `${slotName[order]} ${ranks[tiedSlot]}`
+          : `${slotName.join(' or ')} ${ranks[tiedSlot]}`;
+      });
+    } else labels[slot] = slotName ? `${slotName} ${ranks[slot]}` : `? ${ranks[slot]}`;
+  });
+
+  return labels.join(', ');
 }
+
 // The same labels as data: [{name, rank, parli}], name '?' for an unknown judge, "A or B" when it can't tell.
-function labelParts(nm, ranks){
-  return labelRow(nm, ranks).split(', ').map((t,i)=>{ const m=t.match(/^(.*) (\d+)$/); const name=m?m[1]:t;
-    const parli=/ \(parli\)$/.test(name); return {name:parli?name.replace(/ \(parli\)$/,''):name, rank:ranks[i], parli}; });
+function labelParts(slotNames, ranks) {
+  return labelRow(slotNames, ranks)
+    .split(', ')
+    .map((text, i) => {
+      const match = text.match(/^(.*) (\d+)$/);
+      const name = match ? match[1] : text;
+      const parli = / \(parli\)$/.test(name);
+      return { name: parli ? name.replace(/ \(parli\)$/, '') : name, rank: ranks[i], parli };
+    });
 }
+
 // Tabroom orders each session's judges by internal judge ID. A judge who appears in more than one
 // of your sessions links those sessions' orders, which can settle a tie.
-function resolveTies(names){
-  for(let pass=0;pass<5;pass++){
-    const edges={}; const add=(a,b)=>{(edges[a]=edges[a]||new Set()).add(b)};
-    for(const nm of Object.values(names)) nm.forEach((x,i)=>nm.forEach((y,j)=>{ if(i>=j||!x||!y) return;
-      const A=Array.isArray(x)?x:[x], B=Array.isArray(y)?y:[y];
-      if(Array.isArray(x)&&Array.isArray(y)&&x.join()===y.join()) return;
-      A.forEach(a=>B.forEach(b=>{ if(a===b) return;
-        const ai=nm.map((z,k)=>(Array.isArray(z)?z:[z]).includes(a)?k:-1).filter(k=>k>=0), bi=nm.map((z,k)=>(Array.isArray(z)?z:[z]).includes(b)?k:-1).filter(k=>k>=0);
-        if(Math.max(...ai)<Math.min(...bi)) add(a,b); }));
-    }));
-    const below=(a,b)=>{const seen=new Set([a]),st=[a];while(st.length){const u=st.pop();for(const v of (edges[u]||[])){if(v===b)return true;if(!seen.has(v)){seen.add(v);st.push(v);}}}return false;};
-    let changed=false;
-    for(const nm of Object.values(names)){ const done=new Set();
-      nm.forEach((x,k)=>{ if(!Array.isArray(x)||done.has(k)) return;
-        const slots=nm.map((y,i)=>Array.isArray(y)&&y.join()===x.join()?i:-1).filter(i=>i>=0); slots.forEach(i=>done.add(i));
-        const order=x.slice().sort((a,b)=>below(a,b)?-1:below(b,a)?1:0);
-        const total=order.every((a,i)=>i===0||below(order[i-1],a));
-        if(total){ slots.forEach((i,j)=>nm[i]=order[j]); changed=true; } });
+function resolveTies(names) {
+  for (let pass = 0; pass < 5; pass++) {
+    const edges = {};
+    const addEdge = (a, b) => {
+      (edges[a] = edges[a] || new Set()).add(b);
+    };
+
+    for (const slotNames of Object.values(names))
+      slotNames.forEach((first, i) =>
+        slotNames.forEach((second, otherSlot) => {
+          if (i >= otherSlot || !first || !second) return;
+          const firstNames = Array.isArray(first) ? first : [first];
+          const secondNames = Array.isArray(second) ? second : [second];
+          if (Array.isArray(first) && Array.isArray(second) && first.join() === second.join())
+            return;
+
+          firstNames.forEach(nameA =>
+            secondNames.forEach(nameB => {
+              if (nameA === nameB) return;
+              const slotsOfA = slotNames
+                .map((other, slot) =>
+                  (Array.isArray(other) ? other : [other]).includes(nameA) ? slot : -1,
+                )
+                .filter(slot => slot >= 0);
+              const slotsOfB = slotNames
+                .map((other, slot) =>
+                  (Array.isArray(other) ? other : [other]).includes(nameB) ? slot : -1,
+                )
+                .filter(slot => slot >= 0);
+              if (Math.max(...slotsOfA) < Math.min(...slotsOfB)) addEdge(nameA, nameB);
+            }),
+          );
+        }),
+      );
+
+    const comesBefore = (a, b) => {
+      const visited = new Set([a]);
+      const stack = [a];
+
+      while (stack.length) {
+        const current = stack.pop();
+
+        for (const next of edges[current] || []) {
+          if (next === b) return true;
+          if (!visited.has(next)) {
+            visited.add(next);
+            stack.push(next);
+          }
+        }
+      }
+
+      return false;
+    };
+
+    let changed = false;
+
+    for (const slotNames of Object.values(names)) {
+      const done = new Set();
+
+      slotNames.forEach((slotName, slot) => {
+        if (!Array.isArray(slotName) || done.has(slot)) return;
+        const slots = slotNames
+          .map((other, i) => (Array.isArray(other) && other.join() === slotName.join() ? i : -1))
+          .filter(i => i >= 0);
+        slots.forEach(i => done.add(i));
+        const order = slotName
+          .slice()
+          .sort((a, b) => (comesBefore(a, b) ? -1 : comesBefore(b, a) ? 1 : 0));
+        const total = order.every((name, i) => i === 0 || comesBefore(order[i - 1], name));
+        if (total) {
+          slots.forEach((slot, position) => (slotNames[slot] = order[position]));
+          changed = true;
+        }
+      });
     }
-    if(!changed) break;
+
+    if (!changed) break;
   }
+
   return names;
 }
-function nameSlots(userSess, hist){
-  const names={};
-  for(const s of Object.keys(hist)){
-    const ranks=userSess[s]; if(!ranks) continue;
-    const js=hist[s].judges.filter(j=>j.rank!=null);
-    names[s]=ranks.map(v=>{const c=js.filter(j=>j.rank===v).map(j=>cap(j.name.split(',')[0].trim())); return c.length===1?c[0]:c.length?c:null;});
+
+// Name each slot of each session using the user's own ballots.
+// userSessions: {round: [ranks]}, history: {round: {chamber, judges: [{name, rank}]}}
+function nameSlots(userSessions, history) {
+  const names = {};
+
+  for (const session of Object.keys(history)) {
+    const ranks = userSessions[session];
+    if (!ranks) continue;
+    const judges = history[session].judges.filter(judge => judge.rank != null);
+
+    names[session] = ranks.map(rank => {
+      const candidates = judges
+        .filter(judge => judge.rank === rank)
+        .map(judge => capitalizeName(judge.name.split(',')[0].trim()));
+      return candidates.length === 1 ? candidates[0] : candidates.length ? candidates : null;
+    });
   }
+
   return resolveTies(names);
 }
+
 // Find who was in the user's chamber for a group of sessions, by exact cover:
 // in every judge slot, ranks 1-10 appear exactly once and ranks 12+ at most once.
-function findChamber(entries, userName, sessions, cap=300){
-  const slots=[]; for(const s of sessions){const r=entries[userName]?.[s]; if(!r) return null; r.forEach((_,k)=>slots.push([s,k]));}
-  const cand=Object.keys(entries).filter(n=>sessions.every(s=>entries[n][s]&&entries[n][s].length===entries[userName][s].length));
-  const items=n=>{const p=[],q=[];slots.forEach(([s,k],i)=>{const v=entries[n][s][k]; if(v<=10)p.push(i+':'+v); else if(v>=12)q.push(i+':'+v);});return{p,q};};
-  const I={}; cand.forEach(n=>I[n]=items(n));
-  const primary=new Set(); slots.forEach((_,i)=>{for(let v=1;v<=10;v++)primary.add(i+':'+v)});
-  const coverers={}; for(const it of primary) coverers[it]=[];
-  cand.forEach(n=>I[n].p.forEach(it=>coverers[it]&&coverers[it].push(n)));
-  const optional=cand.filter(n=>I[n].p.length===0);
-  const covered=new Set(), usedSec=new Set(), chosen=[]; const sols=[];
-  const fits=n=>I[n].p.every(it=>primary.has(it)&&!covered.has(it))&&I[n].q.every(it=>!usedSec.has(it));
-  const take=n=>{I[n].p.forEach(it=>covered.add(it));I[n].q.forEach(it=>usedSec.add(it));chosen.push(n)};
-  const drop=n=>{I[n].p.forEach(it=>covered.delete(it));I[n].q.forEach(it=>usedSec.delete(it));chosen.pop()};
-  if(!fits(userName)) return {error:'your own ranks do not fit a single chamber'};
-  take(userName);
-  (function rec(){
-    if(sols.length>=cap) return;
-    let best=null,bc=null;
-    for(const it of primary){ if(covered.has(it)) continue; const c=coverers[it].filter(n=>!chosen.includes(n)&&fits(n)); if(!best||c.length<bc.length){best=it;bc=c;} if(!c.length) return; }
-    if(!best){sols.push(chosen.slice());return;}
-    for(const n of bc){take(n);rec();drop(n);}
+function findChamber(entries, userName, sessions, maxSolutions = 300) {
+  const slots = [];
+  for (const session of sessions) {
+    const ranks = entries[userName]?.[session];
+    if (!ranks) return null;
+    ranks.forEach((_, slot) => slots.push([session, slot]));
+  }
+
+  const candidates = Object.keys(entries).filter(name =>
+    sessions.every(
+      session =>
+        entries[name][session] &&
+        entries[name][session].length === entries[userName][session].length,
+    ),
+  );
+
+  const listItems = name => {
+    const required = [];
+    const extra = [];
+    slots.forEach(([session, slot], i) => {
+      const rank = entries[name][session][slot];
+      if (rank <= 10) required.push(i + ':' + rank);
+      else if (rank >= 12) extra.push(i + ':' + rank);
+    });
+    return { required, extra };
+  };
+
+  const itemsByName = {};
+  candidates.forEach(name => (itemsByName[name] = listItems(name)));
+  const primary = new Set();
+  slots.forEach((_, i) => {
+    for (let rank = 1; rank <= 10; rank++) primary.add(i + ':' + rank);
+  });
+  const coverers = {};
+  for (const item of primary) coverers[item] = [];
+  candidates.forEach(name =>
+    itemsByName[name].required.forEach(item => coverers[item] && coverers[item].push(name)),
+  );
+  const optional = candidates.filter(name => itemsByName[name].required.length === 0);
+  const covered = new Set();
+  const usedExtra = new Set();
+  const chosen = [];
+  const solutions = [];
+  const fits = name =>
+    itemsByName[name].required.every(item => primary.has(item) && !covered.has(item)) &&
+    itemsByName[name].extra.every(item => !usedExtra.has(item));
+  const choose = name => {
+    itemsByName[name].required.forEach(item => covered.add(item));
+    itemsByName[name].extra.forEach(item => usedExtra.add(item));
+    chosen.push(name);
+  };
+  const unchoose = name => {
+    itemsByName[name].required.forEach(item => covered.delete(item));
+    itemsByName[name].extra.forEach(item => usedExtra.delete(item));
+    chosen.pop();
+  };
+  if (!fits(userName)) return { error: 'your own ranks do not fit a single chamber' };
+  choose(userName);
+
+  (function search() {
+    if (solutions.length >= maxSolutions) return;
+    let bestItem = null;
+    let bestNames = null;
+
+    for (const item of primary) {
+      if (covered.has(item)) continue;
+      const names = coverers[item].filter(name => !chosen.includes(name) && fits(name));
+      if (!bestItem || names.length < bestNames.length) {
+        bestItem = item;
+        bestNames = names;
+      }
+      if (!names.length) return;
+    }
+
+    if (!bestItem) {
+      solutions.push(chosen.slice());
+      return;
+    }
+    for (const name of bestNames) {
+      choose(name);
+      search();
+      unchoose(name);
+    }
   })();
-  if(!sols.length) return {error:'no consistent chamber found'};
-  const cnt={}; sols.forEach(s=>s.forEach(n=>cnt[n]=(cnt[n]||0)+1));
-  const sure=Object.keys(cnt).filter(n=>cnt[n]===sols.length), maybe=Object.keys(cnt).filter(n=>cnt[n]<sols.length);
-  return {sure, maybe, unplaceable:optional.filter(n=>n!==userName), solutions:sols.length, capped:sols.length>=cap};
+
+  if (!solutions.length) return { error: 'no consistent chamber found' };
+  const counts = {};
+  solutions.forEach(solution => solution.forEach(name => (counts[name] = (counts[name] || 0) + 1)));
+  const sure = Object.keys(counts).filter(name => counts[name] === solutions.length);
+  const maybe = Object.keys(counts).filter(name => counts[name] < solutions.length);
+
+  return {
+    sure,
+    maybe,
+    unplaceable: optional.filter(name => name !== userName),
+    solutions: solutions.length,
+    capped: solutions.length >= maxSolutions,
+  };
 }
-if(typeof module!=='undefined') module.exports={parseR,nameSlots,findChamber,labelRow,labelParts,cap};

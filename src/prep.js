@@ -6,127 +6,369 @@
 
 // Paradigm preview: hovering any judge link the extension draws (a.jr-judge) shows the start of that judge's paradigm.
 // It loads the paradigm search (with a first name or initial it usually opens the judge directly), through
-// pageGetter, so it's cached, paced and stops cleanly on an expired sign-in.
-const PARADIGM_CHARS=900;
-async function paradigmPreview(href){
-  const P=pageGetter(); const u=new URL(href,location.href);
-  let pg=await P(u.pathname+u.search);
-  const who=[u.searchParams.get('search_first'),u.searchParams.get('search_last')].filter(Boolean).join(' ');
-  const found=d=>d.querySelector('div.paradigm');
-  if(!found(pg.doc)&&!pg.doc.querySelector('.screens.paradigm')){
+// makePageGetter, so it's cached, paced and stops cleanly on an expired sign-in.
+const PARADIGM_CHARS = 900;
+
+async function loadParadigmPreview(href) {
+  const getPage = makePageGetter();
+  const url = new URL(href, location.href);
+  let page = await getPage(url.pathname + url.search);
+  const searchedName = [url.searchParams.get('search_first'), url.searchParams.get('search_last')]
+    .filter(Boolean)
+    .join(' ');
+  const findParadigm = doc => doc.querySelector('div.paradigm');
+
+  if (!findParadigm(page.doc) && !page.doc.querySelector('.screens.paradigm')) {
     // A search page: one match can be opened; several can't be told apart from here.
-    const hits=[...new Set([...pg.doc.querySelectorAll('a[href*="paradigm.mhtml?judge_person_id="]')].map(a=>a.getAttribute('href')))];
-    if(!hits.length) return {title:who, text:'No paradigm on Tabroom under this name.'};
-    if(hits.length>1) return {title:who, text:`${hits.length} judges on Tabroom match this name. Click to pick the right one.`};
-    const v=new URL(hits[0],pg.url); pg=await P(v.pathname+v.search);
+    const matches = [
+      ...new Set(
+        [...page.doc.querySelectorAll('a[href*="paradigm.mhtml?judge_person_id="]')].map(link =>
+          link.getAttribute('href'),
+        ),
+      ),
+    ];
+
+    if (!matches.length)
+      return { title: searchedName, text: 'No paradigm on Tabroom under this name.' };
+    if (matches.length > 1)
+      return {
+        title: searchedName,
+        text: `${matches.length} judges on Tabroom match this name. Click to pick the right one.`,
+      };
+    const judgeUrl = new URL(matches[0], page.url);
+    page = await getPage(judgeUrl.pathname + judgeUrl.search);
   }
-  const d=pg.doc, box=found(d);
-  const title=(d.querySelector('.main h2, .main h3, h2, h3')?.textContent||who).replace(/\s+/g,' ').trim()||who;
+
+  const doc = page.doc;
+  const box = findParadigm(doc);
+  const title =
+    (doc.querySelector('.main h2, .main h3, h2, h3')?.textContent || searchedName)
+      .replace(/\s+/g, ' ')
+      .trim() || searchedName;
+
   // "Last reviewed on Sat December 5, 2026 at 2:10 AM CST": keep the date.
-  const reviewed=((d.querySelector('.screens.paradigm')?.textContent||'').replace(/\s+/g,' ').match(/Last (?:reviewed|changed) on \w+ (\w+ \d{1,2}, \d{4})/)||[])[1]||'';
-  if(!box||!box.textContent.trim()) return {title, text:'This judge hasn\u2019t written a paradigm.', url:pg.url};
+  const reviewed =
+    ((doc.querySelector('.screens.paradigm')?.textContent || '')
+      .replace(/\s+/g, ' ')
+      .match(/Last (?:reviewed|changed) on \w+ (\w+ \d{1,2}, \d{4})/) || [])[1] || '';
+  if (!box || !box.textContent.trim())
+    return { title, text: 'This judge hasn\u2019t written a paradigm.', url: page.url };
+
   // Keep paragraph breaks: one line per paragraph or list item, as plain text (never Tabroom's HTML).
-  const parts=[...box.querySelectorAll('p,li,h1,h2,h3,h4,h5,h6')].filter(e=>!e.querySelector('p,li')).map(e=>e.textContent.replace(/\s+/g,' ').trim()).filter(x=>x&&!/^Paradigm Statement$/i.test(x));
-  let text=(parts.length?parts.join('\n'):box.textContent.replace(/\s+/g,' ').trim());
-  const cut=text.length>PARADIGM_CHARS; if(cut) text=text.slice(0,PARADIGM_CHARS).replace(/\s+\S*$/,'')+'\u2026';
-  return {title, text, url:pg.url, reviewed, cut};
-}
-function initParadigmHover(){
-  if(window.__jrParadigmHover) return; window.__jrParadigmHover=true;
-  const pop=document.createElement('div'); pop.id='jr-paradigm'; pop.hidden=true; document.body.appendChild(pop);
-  let showT=null, hideT=null, cur=null;
-  const hide=()=>{ clearTimeout(showT); hideT=setTimeout(()=>{ pop.hidden=true; cur=null; },250); };
-  const place=a=>{ const r=a.getBoundingClientRect(); const w=Math.min(420,innerWidth-24);
-    pop.style.width=w+'px'; pop.style.left=Math.max(12,Math.min(r.left,innerWidth-w-12))+'px';
-    const below=innerHeight-r.bottom>260||r.top<260; pop.style.top=(below?r.bottom+6:Math.max(12,r.top-6-Math.min(320,pop.offsetHeight||320)))+'px'; };
-  const show=async a=>{
-    cur=a; pop.textContent=''; const h=document.createElement('div'); h.className='jr-pt'; h.textContent=a.textContent.trim();
-    const b=document.createElement('div'); b.className='jr-pb'; b.textContent='Loading paradigm\u2026'; pop.append(h,b); pop.hidden=false; place(a);
-    try{
-      const p=await paradigmPreview(a.href); if(cur!==a) return;
-      h.textContent=p.title; b.textContent=p.text;
-      if(p.url){ const f=document.createElement('div'); f.className='jr-pf';
-        f.textContent=(p.reviewed?'Last reviewed '+p.reviewed+'. ':'')+(p.cut?'Click the name for the full paradigm.':'');
-        if(f.textContent) pop.appendChild(f); }
-      place(a);
-    }catch(e){ if(cur===a) b.textContent=isSignedOut(e)?e.message:'Couldn\u2019t load the paradigm.'; }
-  };
-  document.addEventListener('mouseover',e=>{
-    const a=e.target.closest&&e.target.closest('a.jr-judge');
-    if(e.target.closest&&e.target.closest('#jr-paradigm')){ clearTimeout(hideT); return; }
-    if(!a){ if(cur) hide(); return; }
-    clearTimeout(hideT); if(a===cur) return;
-    clearTimeout(showT); showT=setTimeout(()=>show(a),350);
-  });
-  document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ pop.hidden=true; cur=null; } });
-  window.addEventListener('scroll',()=>{ if(cur) place(cur); },{passive:true});
+  const parts = [...box.querySelectorAll('p,li,h1,h2,h3,h4,h5,h6')]
+    .filter(element => !element.querySelector('p,li'))
+    .map(element => element.textContent.replace(/\s+/g, ' ').trim())
+    .filter(text => text && !/^Paradigm Statement$/i.test(text));
+  let text = parts.length ? parts.join('\n') : box.textContent.replace(/\s+/g, ' ').trim();
+  const cut = text.length > PARADIGM_CHARS;
+  if (cut) text = text.slice(0, PARADIGM_CHARS).replace(/\s+\S*$/, '') + '\u2026';
+  return { title, text, url: page.url, reviewed, cut };
 }
 
-// A tracked person's ranks from one judge, from every saved tournament: [{tid,label,rank,parli}].
-function ranksFrom(s,person,j){
-  const p=s.people[normName(person)]; if(!p) return [];
-  const last=j.name.toLowerCase(), fi=(j.first||'').charAt(0).toUpperCase(), out=[];
-  Object.entries(p.at).forEach(([tid,a])=>Object.entries(a.sessions).forEach(([label,ss])=>[...(ss.judges||[]),...(ss.extra||[])].forEach(o=>{
-    if((o.name||'').toLowerCase()===last&&(!fi||!o.first||o.first.charAt(0).toUpperCase()===fi)) out.push({tid,label,rank:o.rank,parli:!!o.parli}); })));
-  return out;
+function initParadigmHover() {
+  if (window.__jrParadigmHover) return;
+  window.__jrParadigmHover = true;
+  const popup = document.createElement('div');
+  popup.id = 'jr-paradigm';
+  popup.hidden = true;
+  document.body.appendChild(popup);
+  let showTimer = null;
+  let hideTimer = null;
+  let current = null;
+
+  const hide = () => {
+    clearTimeout(showTimer);
+    hideTimer = setTimeout(() => {
+      popup.hidden = true;
+      current = null;
+    }, 250);
+  };
+
+  const place = link => {
+    const linkRect = link.getBoundingClientRect();
+    const width = Math.min(420, innerWidth - 24);
+    popup.style.width = width + 'px';
+    popup.style.left = Math.max(12, Math.min(linkRect.left, innerWidth - width - 12)) + 'px';
+    const below = innerHeight - linkRect.bottom > 260 || linkRect.top < 260;
+    popup.style.top =
+      (below
+        ? linkRect.bottom + 6
+        : Math.max(12, linkRect.top - 6 - Math.min(320, popup.offsetHeight || 320))) + 'px';
+  };
+
+  const show = async link => {
+    current = link;
+    popup.textContent = '';
+    const title = document.createElement('div');
+    title.className = 'jr-pt';
+    title.textContent = link.textContent.trim();
+    const body = document.createElement('div');
+    body.className = 'jr-pb';
+    body.textContent = 'Loading paradigm\u2026';
+    popup.append(title, body);
+    popup.hidden = false;
+    place(link);
+
+    try {
+      const preview = await loadParadigmPreview(link.href);
+      if (current !== link) return;
+      title.textContent = preview.title;
+      body.textContent = preview.text;
+
+      if (preview.url) {
+        const footer = document.createElement('div');
+        footer.className = 'jr-pf';
+        footer.textContent =
+          (preview.reviewed ? 'Last reviewed ' + preview.reviewed + '. ' : '') +
+          (preview.cut ? 'Click the name for the full paradigm.' : '');
+        if (footer.textContent) popup.appendChild(footer);
+      }
+
+      place(link);
+    } catch (error) {
+      if (current === link)
+        body.textContent = isSignedOut(error) ? error.message : 'Couldn\u2019t load the paradigm.';
+    }
+  };
+
+  document.addEventListener('mouseover', event => {
+    const link = event.target.closest && event.target.closest('a.jr-judge');
+    if (event.target.closest && event.target.closest('#jr-paradigm')) {
+      clearTimeout(hideTimer);
+      return;
+    }
+    if (!link) {
+      if (current) hide();
+      return;
+    }
+    clearTimeout(hideTimer);
+    if (link === current) return;
+    clearTimeout(showTimer);
+    showTimer = setTimeout(() => show(link), 350);
+  });
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      popup.hidden = true;
+      current = null;
+    }
+  });
+
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (current) place(current);
+    },
+    { passive: true },
+  );
 }
+
+// A tracked person's ranks from one judge, from every saved tournament: [{tournId, label, rank, parli}].
+function findRanksFrom(career, personName, judge) {
+  const person = career.people[normalizeName(personName)];
+  if (!person) return [];
+  const lastName = judge.name.toLowerCase();
+  const initial = (judge.first || '').charAt(0).toUpperCase();
+  const found = [];
+
+  Object.entries(person.at).forEach(([tournId, tournament]) =>
+    Object.entries(tournament.sessions).forEach(([label, session]) =>
+      [...(session.judges || []), ...(session.extra || [])].forEach(other => {
+        if (
+          (other.name || '').toLowerCase() === lastName &&
+          (!initial || !other.first || other.first.charAt(0).toUpperCase() === initial)
+        )
+          found.push({ tournId, label, rank: other.rank, parli: !!other.parli });
+      }),
+    ),
+  );
+
+  return found;
+}
+
 // How a judge's ranks usually line up with the other judges' in the same chamber (agreement, see view.js).
-// Shown only from AGREE_MIN sessions on (season.js), with how many sessions it's based on.
-const AGREE_SHORT={'very similar':'ranks like the other judges', similar:'ranks mostly like the others', 'somewhat different':'ranks somewhat differently', 'very different':'ranks very differently'};
-async function prepInit(){
-  if(document.getElementById('judge-ranks-bar')) return;
-  const t=[...document.querySelectorAll('table')].find(t=>!/-sticky$/.test(t.id)&&t.tHead&&t.tHead.rows[0]&&(()=>{const hs=headTexts(t); return hs.includes('Judges')&&hs.includes('Entries');})());
-  if(!t) return;   // not a Congress chamber pairing (debate pairings look different)
-  const hs=headTexts(t), ji=hs.indexOf('Judges'), ei=hs.indexOf('Entries');
-  addBarStyles(); addCellStyles(); initParadigmHover();
-  let s; try{ s=await seasonLoad(); }catch(e){ s=null; }
-  const tracked=s?s.tracked:[];
-  const trackedSet=new Set(tracked.map(normName));
-  const tid=new URLSearchParams(location.search).get('tourn_id');
-  const mine=[]; let known=0, judgesN=0;
-  for(const r of t.tBodies[0]?.rows||[]){
-    const jc=r.cells[ji], ec=r.cells[ei]; if(!jc||!ec) continue;
-    const entries=[...ec.querySelectorAll('span')].filter(x=>!x.children.length).map(x=>x.textContent.replace(/\s+/g,' ').trim()).filter(Boolean);
-    const here=entries.filter(n=>trackedSet.has(normName(n)));
-    if(here.length){ r.classList.add('jr-mine'); mine.push({row:r,names:here,ch:(r.cells[0]?.textContent||'').trim()});
-      [...ec.querySelectorAll('span')].forEach(x=>{ if(trackedSet.has(normName(x.textContent))) x.classList.add('jr-me'); }); }
-    // Judges: one span each, the parliamentarian's with a gavel icon.
-    [...jc.children].filter(x=>x.textContent.trim()).forEach(sp=>{
-      if(sp.querySelector('a.jr-judge')) return;
-      const full=sp.textContent.replace(/\s+/g,' ').trim(), w=full.split(' ');
-      const j={name:w.length>1?w.slice(1).join(' '):full, first:w.length>1?w[0]:''}; judgesN++;
-      const parli=!!sp.querySelector('.fa-gavel');
-      // Turn the name into a paradigm link (the gavel icon stays in front of it).
-      const a=document.createElement('a'); a.className='jr-judge'; a.href=paradigmURL(j); a.target='_blank'; a.rel='noopener'; a.textContent=full;
-      [...sp.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim()).forEach(n=>n.remove()); sp.appendChild(a);
-      if(!s) return;
-      const sum=judgeSummary(s,j,null), mineR=tracked.map(p=>({p,rs:ranksFrom(s,p,j)})).filter(x=>x.rs.length);
-      const bits=[];
-      mineR.forEach(({p,rs})=>bits.push([p.split(' ')[0]+' ',...foldParli(rs).flatMap((x,i)=>[...(i?[' ']:[]),chip(x.rank??'\u2013')])]));
-      if(sum&&sum.r!=null) bits.push(`${AGREE_SHORT[agreeWord(sum.r)]} (${sum.rSessions} sessions)`);
-      if(sum&&sum.parli&&!parli) bits.push('parli \u00d7'+sum.parli);
-      // Only judges with something to say get a line (a tracked person's ranks, or how they usually rank).
-      if(!bits.length) return; known++;
-      const line=document.createElement('span'); line.className='jr-prep';
-      line.append(againMark(),' '); bits.forEach((b,i)=>line.append(...(i?[', ']:[]),...[].concat(b)));
-      const tip=[];
-      mineR.forEach(({p,rs})=>{ const n=foldParli(rs).length; tip.push(`${p} had ${j.name} ${n} time${n>1?'s':''}: `+rankLines(s,rs,tid).join('; ')+'.'); });
-      if(sum) tip.push(`Seen at ${sum.tourns.length} tournament${sum.tourns.length>1?'s':''} you've opened: ${sum.sessions} session${sum.sessions>1?'s':''}, ${sum.people} people ranked`+(sum.r!=null?`; ${agreePhrase(sum.r)}`:`; fewer than ${AGREE_MIN} sessions, so nothing yet on how they usually rank`)+(sum.parli?`, parliamentarian ${sum.parli} time${sum.parli>1?'s':''}`:'')+'.');
-      line.title=tip.join('\n');
-      sp.appendChild(line);
-    });
+// Shown only from AGREE_MIN sessions on (career.js), with how many sessions it's based on.
+const AGREEMENT_SHORT = {
+  'very similar': 'ranks like the other judges',
+  similar: 'ranks mostly like the others',
+  'somewhat different': 'ranks somewhat differently',
+  'very different': 'ranks very differently',
+};
+
+async function initPairingsPrep() {
+  if (document.getElementById('judge-ranks-bar')) return;
+
+  const table = [...document.querySelectorAll('table')].find(
+    table =>
+      !/-sticky$/.test(table.id) &&
+      table.tHead &&
+      table.tHead.rows[0] &&
+      (() => {
+        const headers = headerTexts(table);
+        return headers.includes('Judges') && headers.includes('Entries');
+      })(),
+  );
+
+  if (!table) return; // not a Congress chamber pairing (debate pairings look different)
+  const headers = headerTexts(table);
+  const judgesCol = headers.indexOf('Judges');
+  const entriesCol = headers.indexOf('Entries');
+  addBarStyles();
+  addCellStyles();
+  initParadigmHover();
+  let career;
+  try {
+    career = await loadCareer();
+  } catch (error) {
+    career = null;
   }
+  const tracked = career ? career.tracked : [];
+  const trackedSet = new Set(tracked.map(normalizeName));
+  const tournId = new URLSearchParams(location.search).get('tourn_id');
+  const myChambers = [];
+  let knownCount = 0;
+  let judgeCount = 0;
+
+  for (const row of table.tBodies[0]?.rows || []) {
+    const judgesCell = row.cells[judgesCol];
+    const entriesCell = row.cells[entriesCol];
+    if (!judgesCell || !entriesCell) continue;
+    const entries = [...entriesCell.querySelectorAll('span')]
+      .filter(span => !span.children.length)
+      .map(span => span.textContent.replace(/\s+/g, ' ').trim())
+      .filter(Boolean);
+    const trackedHere = entries.filter(name => trackedSet.has(normalizeName(name)));
+
+    if (trackedHere.length) {
+      row.classList.add('jr-mine');
+      myChambers.push({
+        row,
+        names: trackedHere,
+        number: (row.cells[0]?.textContent || '').trim(),
+      });
+      [...entriesCell.querySelectorAll('span')].forEach(span => {
+        if (trackedSet.has(normalizeName(span.textContent))) span.classList.add('jr-me');
+      });
+    }
+
+    // Judges: one span each, the parliamentarian's with a gavel icon.
+    [...judgesCell.children]
+      .filter(span => span.textContent.trim())
+      .forEach(judgeSpan => {
+        if (judgeSpan.querySelector('a.jr-judge')) return;
+        const fullName = judgeSpan.textContent.replace(/\s+/g, ' ').trim();
+        const words = fullName.split(' ');
+        const judge = {
+          name: words.length > 1 ? words.slice(1).join(' ') : fullName,
+          first: words.length > 1 ? words[0] : '',
+        };
+        judgeCount++;
+        const parli = !!judgeSpan.querySelector('.fa-gavel');
+
+        // Turn the name into a paradigm link (the gavel icon stays in front of it).
+        const link = document.createElement('a');
+        link.className = 'jr-judge';
+        link.href = paradigmURL(judge);
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = fullName;
+        [...judgeSpan.childNodes]
+          .filter(node => node.nodeType === 3 && node.textContent.trim())
+          .forEach(node => node.remove());
+        judgeSpan.appendChild(link);
+        if (!career) return;
+        const summary = judgeSummary(career, judge, null);
+        const trackedRanks = tracked
+          .map(name => ({ name, ranks: findRanksFrom(career, name, judge) }))
+          .filter(item => item.ranks.length);
+        const parts = [];
+
+        trackedRanks.forEach(({ name, ranks }) =>
+          parts.push([
+            name.split(' ')[0] + ' ',
+            ...foldParliRanks(ranks).flatMap((item, i) => [
+              ...(i ? [' '] : []),
+              rankChip(item.rank ?? '\u2013'),
+            ]),
+          ]),
+        );
+
+        if (summary && summary.correlation != null)
+          parts.push(
+            `${AGREEMENT_SHORT[agreementWord(summary.correlation)]} (${summary.agreementSessions} sessions)`,
+          );
+        if (summary && summary.parli && !parli) parts.push('parli \u00d7' + summary.parli);
+
+        // Only judges with something to say get a line (a tracked person's ranks, or how they usually rank).
+        if (!parts.length) return;
+        knownCount++;
+        const line = document.createElement('span');
+        line.className = 'jr-prep';
+        line.append(seenBeforeMark(), ' ');
+        parts.forEach((part, i) => line.append(...(i ? [', '] : []), ...[].concat(part)));
+        const tooltip = [];
+
+        trackedRanks.forEach(({ name, ranks }) => {
+          const count = foldParliRanks(ranks).length;
+          tooltip.push(
+            `${name} had ${judge.name} ${count} time${count > 1 ? 's' : ''}: ` +
+              rankLines(career, ranks, tournId).join('; ') +
+              '.',
+          );
+        });
+
+        if (summary)
+          tooltip.push(
+            `Seen at ${summary.tourns.length} tournament${summary.tourns.length > 1 ? 's' : ''} you've opened: ${summary.sessions} session${summary.sessions > 1 ? 's' : ''}, ${summary.people} people ranked` +
+              (summary.correlation != null
+                ? `; ${agreementPhrase(summary.correlation)}`
+                : `; fewer than ${AGREE_MIN} sessions, so nothing yet on how they usually rank`) +
+              (summary.parli
+                ? `, parliamentarian ${summary.parli} time${summary.parli > 1 ? 's' : ''}`
+                : '') +
+              '.',
+          );
+
+        line.title = tooltip.join('\n');
+        judgeSpan.appendChild(line);
+      });
+  }
+
   // The bar: where your chamber is, and what the marks mean.
-  const bar=document.createElement('div'); bar.id='judge-ranks-bar';
-  const lab=document.createElement('span'); lab.className='jr-label'; lab.textContent='Judge prep:';
-  bar.appendChild(lab);
-  mine.forEach(m=>{ const b=document.createElement('button'); b.type='button'; b.className='jr-btn';
-    b.textContent=(tracked.length>1?m.names.join(', ')+': ':'')+'Go to chamber '+m.ch;
-    b.addEventListener('click',()=>m.row.scrollIntoView({block:'center',behavior:'smooth'})); bar.appendChild(b); });
-  const st=document.createElement('span'); st.className='jr-status';
-  st.textContent=!s||!Object.keys(s.tourns).length?'Hover a judge\u2019s name for their paradigm. Judges you\u2019ve had before get marked here once My career has saved some tournaments: open their results pages and click Show everyone.'
-    :(known?` marks ${known} of these ${judgesN} judges: you\u2019ve seen their ranks before (hover for details). `:`None of these ${judgesN} judges are in My career yet. `)+'Hover a judge\u2019s name for their paradigm.';
-  if(known) st.prepend(againMark());
-  bar.appendChild(st);
-  const at=t.closest('.jr-scroll')||t; at.parentNode.insertBefore(bar,at);
+  const bar = document.createElement('div');
+  bar.id = 'judge-ranks-bar';
+  const label = document.createElement('span');
+  label.className = 'jr-label';
+  label.textContent = 'Judge prep:';
+  bar.appendChild(label);
+
+  myChambers.forEach(chamber => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'jr-btn';
+    button.textContent =
+      (tracked.length > 1 ? chamber.names.join(', ') + ': ' : '') +
+      'Go to chamber ' +
+      chamber.number;
+    button.addEventListener('click', () =>
+      chamber.row.scrollIntoView({ block: 'center', behavior: 'smooth' }),
+    );
+    bar.appendChild(button);
+  });
+
+  const status = document.createElement('span');
+  status.className = 'jr-status';
+
+  status.textContent =
+    !career || !Object.keys(career.tourns).length
+      ? 'Hover a judge\u2019s name for their paradigm. Judges you\u2019ve had before get marked here once My career has saved some tournaments: open their results pages and click Show everyone.'
+      : (knownCount
+          ? ` marks ${knownCount} of these ${judgeCount} judges: you\u2019ve seen their ranks before (hover for details). `
+          : `None of these ${judgeCount} judges are in My career yet. `) +
+        'Hover a judge\u2019s name for their paradigm.';
+
+  if (knownCount) status.prepend(seenBeforeMark());
+  bar.appendChild(status);
+  const barPlace = table.closest('.jr-scroll') || table;
+  barPlace.parentNode.insertBefore(bar, barPlace);
 }

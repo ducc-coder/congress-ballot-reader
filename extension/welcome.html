@@ -1,52 +1,157 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Congress Ballot Reader is ready</title>
-<link rel="icon" href="icons/icon32.png">
-<style>
-  body{margin:0;background:#f4f8fb;color:#1b365d;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;}
-  main{max-width:720px;margin:0 auto;padding:40px 24px 56px;}
-  header{display:flex;align-items:center;gap:14px;margin-bottom:8px;}
-  header img{width:48px;height:48px;}
-  h1{font-size:26px;margin:0;}
-  .lead{margin:0 0 28px;color:#3d5373;}
-  ol{list-style:none;margin:0;padding:0;counter-reset:step;}
-  li{counter-increment:step;position:relative;margin:0 0 18px;padding:16px 18px 16px 62px;background:#fff;border:1px solid #c9d6e3;border-radius:8px;}
-  li::before{content:counter(step);position:absolute;left:18px;top:16px;width:28px;height:28px;border-radius:50%;background:#1b365d;color:#fff;font-weight:700;text-align:center;line-height:28px;}
-  h2{font-size:17px;margin:0 0 4px;}
-  p{margin:0;}
-  b.btn{display:inline-block;padding:0 7px;border:1px solid #1b365d;border-radius:4px;font-size:14px;white-space:nowrap;}
-  .shot{display:block;width:100%;margin:14px 0 0;border:1px solid #c9d6e3;border-radius:6px;}
-  a{color:#1b365d;}
-  footer{margin-top:28px;font-size:14px;color:#3d5373;}
-  footer p{margin:0 0 6px;}
-</style>
-</head>
-<body>
-<main>
-  <header><img src="icons/icon128.png" alt=""><h1>Congress Ballot Reader is ready</h1></header>
-  <p class="lead">It works on Tabroom while you're signed in. There's nothing to set up: it shows up on the pages below.</p>
-  <ol>
-    <li>
-      <h2>After a tournament: open its Congress results page</h2>
-      <p>Click <b class="btn">Show everyone</b> above the table to see every judge's rank for every session. <b class="btn">By judge</b> shows one judge's order for their chamber.</p>
-      <img class="shot" src="welcome.jpg" alt="A Tabroom results page with each judge's rank next to every session. All names are made up.">
-    </li>
-    <li>
-      <h2>Fill in your whole career in one click</h2>
-      <p>Open <a href="https://www.tabroom.com/user/student/index.mhtml">your Tabroom record</a> and click <b class="btn">Add all</b>. Your ranks and judges from every Congress tournament, and what each judge wrote to you, are saved under <b class="btn">My career</b>. After that, click this extension's icon in your browser's toolbar to open it any time (pin it from the puzzle-piece menu).</p>
-    </li>
-    <li>
-      <h2>Before a round: open the pairings</h2>
-      <p>Your chamber is highlighted, and judges you've had before show the ranks they gave you. Hover a judge's name to read their paradigm.</p>
-    </li>
-  </ol>
-  <footer>
-    <p>Everything stays in your browser. Nothing is sent anywhere.</p>
-    <p>Something look wrong on a tournament's page? <a href="https://github.com/ducc-coder/congress-ballot-reader/issues">Tell me which one</a>.</p>
-  </footer>
-</main>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Congress Ballot Reader is ready</title>
+    <link rel="icon" href="icons/icon32.png" />
+    <style>
+      body {
+        margin: 0;
+        background: #f4f8fb;
+        color: #1b365d;
+        font:
+          16px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Helvetica,
+          Arial,
+          sans-serif;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 40px 24px 56px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 8px;
+      }
+      header img {
+        width: 48px;
+        height: 48px;
+      }
+      h1 {
+        font-size: 26px;
+        margin: 0;
+      }
+      .lead {
+        margin: 0 0 28px;
+        color: #3d5373;
+      }
+      ol {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        counter-reset: step;
+      }
+      li {
+        counter-increment: step;
+        position: relative;
+        margin: 0 0 18px;
+        padding: 16px 18px 16px 62px;
+        background: #fff;
+        border: 1px solid #c9d6e3;
+        border-radius: 8px;
+      }
+      li::before {
+        content: counter(step);
+        position: absolute;
+        left: 18px;
+        top: 16px;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #1b365d;
+        color: #fff;
+        font-weight: 700;
+        text-align: center;
+        line-height: 28px;
+      }
+      h2 {
+        font-size: 17px;
+        margin: 0 0 4px;
+      }
+      p {
+        margin: 0;
+      }
+      b.btn {
+        display: inline-block;
+        padding: 0 7px;
+        border: 1px solid #1b365d;
+        border-radius: 4px;
+        font-size: 14px;
+        white-space: nowrap;
+      }
+      .shot {
+        display: block;
+        width: 100%;
+        margin: 14px 0 0;
+        border: 1px solid #c9d6e3;
+        border-radius: 6px;
+      }
+      a {
+        color: #1b365d;
+      }
+      footer {
+        margin-top: 28px;
+        font-size: 14px;
+        color: #3d5373;
+      }
+      footer p {
+        margin: 0 0 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="icons/icon128.png" alt="" />
+        <h1>Congress Ballot Reader is ready</h1>
+      </header>
+      <p class="lead">
+        It works on Tabroom while you're signed in. There's nothing to set up: it shows up on the pages below.
+      </p>
+      <ol>
+        <li>
+          <h2>After a tournament: open its Congress results page</h2>
+          <p>
+            Click <b class="btn">Show everyone</b> above the table to see every judge's rank for every
+            session. <b class="btn">By judge</b> shows one judge's order for their chamber.
+          </p>
+          <img
+            class="shot"
+            src="welcome.jpg"
+            alt="A Tabroom results page with each judge's rank next to every session. All names are made up."
+          />
+        </li>
+        <li>
+          <h2>Fill in your whole career in one click</h2>
+          <p>
+            Open <a href="https://www.tabroom.com/user/student/index.mhtml">your Tabroom record</a> and click
+            <b class="btn">Add all</b>. Your ranks and judges from every Congress tournament, and what each
+            judge wrote to you, are saved under <b class="btn">My career</b>. After that, click this
+            extension's icon in your browser's toolbar to open it any time (pin it from the puzzle-piece
+            menu).
+          </p>
+        </li>
+        <li>
+          <h2>Before a round: open the pairings</h2>
+          <p>
+            Your chamber is highlighted, and judges you've had before show the ranks they gave you. Hover a
+            judge's name to read their paradigm.
+          </p>
+        </li>
+      </ol>
+      <footer>
+        <p>Everything stays in your browser. Nothing is sent anywhere.</p>
+        <p>
+          Something look wrong on a tournament's page?
+          <a href="https://github.com/ducc-coder/congress-ballot-reader/issues">Tell me which one</a>.
+        </p>
+      </footer>
+    </main>
+  </body>
 </html>

@@ -2,383 +2,1085 @@
 // A session is {label, judges:[{name, first, rank, parli}], total, extra:[{name, first, rank}], chamber}.
 // name: a judge's last name, '?' when unknown, "A or B" when two are possible, undefined for numbers only.
 // extra: parliamentarians whose rank isn't counted in the total.
-const JR=(window.__judgeRanksData=window.__judgeRanksData||{byRow:new Map(), full:false});
+const pageData = (window.__judgeRanksData = window.__judgeRanksData || {
+  byRow: new Map(),
+  full: false,
+});
+
 // 1 green, 9 and past red. Rank caps differ, so everything past 9 gets the same red.
-function rankColor(r){ const v=Math.max(1,Math.min(9,+r||9)); return `hsl(${120-(v-1)*15},65%,84%)`; }
-const plainName=n=>!!n&&n!=='?'&&!/ or /.test(n);
+function rankColor(rank) {
+  const capped = Math.max(1, Math.min(9, +rank || 9));
+  return `hsl(${120 - (capped - 1) * 15},65%,84%)`;
+}
+
+const isKnownName = name => !!name && name !== '?' && !/ or /.test(name);
+
 // Tabroom's paradigm search takes a first name or initial; one match opens that judge's paradigm.
-function paradigmURL(j){ return 'https://www.tabroom.com/index/paradigm.mhtml?search_first='+encodeURIComponent((j.first||'').replace(/\.$/,''))+'&search_last='+encodeURIComponent(j.name); }
-function judgeText(j){ return j.name?`${j.name}${j.parli?' (parli)':''} ${j.rank}`:String(j.rank); }
-function sessionText(s){
-  if(s.raw) return s.raw;
-  return `${s.label}: ${s.judges.map(judgeText).join(', ')}`+(s.total!=null?` (total ${s.total})`:'')+(s.extra&&s.extra.length?`; parli ${s.extra.map(j=>j.name+(j.rank!=null?' '+j.rank:'')).join(', ')}`:'');
+function paradigmURL(judge) {
+  return (
+    'https://www.tabroom.com/index/paradigm.mhtml?search_first=' +
+    encodeURIComponent((judge.first || '').replace(/\.$/, '')) +
+    '&search_last=' +
+    encodeURIComponent(judge.name)
+  );
 }
+
+function judgeText(judge) {
+  return judge.name
+    ? `${judge.name}${judge.parli ? ' (parli)' : ''} ${judge.rank}`
+    : String(judge.rank);
+}
+
+function sessionText(session) {
+  if (session.raw) return session.raw;
+
+  return (
+    `${session.label}: ${session.judges.map(judgeText).join(', ')}` +
+    (session.total != null ? ` (total ${session.total})` : '') +
+    (session.extra && session.extra.length
+      ? `; parli ${session.extra.map(judge => judge.name + (judge.rank != null ? ' ' + judge.rank : '')).join(', ')}`
+      : '')
+  );
+}
+
 // Judges more than 4 ranks apart in one session (not counting the parliamentarian).
-function splitInfo(s){
-  const rs=(s.judges||[]).filter(j=>!j.parli).map(j=>+j.rank).filter(Number.isFinite);
-  if(rs.length<2) return null; const lo=Math.min(...rs), hi=Math.max(...rs); return hi-lo>=5?{lo,hi}:null;
+function splitInfo(session) {
+  const ranks = (session.judges || [])
+    .filter(judge => !judge.parli)
+    .map(judge => +judge.rank)
+    .filter(Number.isFinite);
+  if (ranks.length < 2) return null;
+  const lowest = Math.min(...ranks);
+  const highest = Math.max(...ranks);
+  return highest - lowest >= 5 ? { lowest, highest } : null;
 }
-function judgeNode(j){
-  if(!plainName(j.name)) return document.createTextNode(j.name);
-  const a=document.createElement('a'); a.className='jr-judge'; a.href=paradigmURL(j); a.target='_blank'; a.rel='noopener';
-  a.title='Open '+(j.first?j.first+' ':'')+j.name+'\u2019s paradigm on Tabroom'; a.textContent=j.name; return a;
+
+function judgeNode(judge) {
+  if (!isKnownName(judge.name)) return document.createTextNode(judge.name);
+  const link = document.createElement('a');
+  link.className = 'jr-judge';
+  link.href = paradigmURL(judge);
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.title =
+    'Open ' + (judge.first ? judge.first + ' ' : '') + judge.name + '\u2019s paradigm on Tabroom';
+  link.textContent = judge.name;
+  return link;
 }
-function chip(r){ const b=document.createElement('span'); b.className='jr-rk'; b.textContent=r; b.style.background=r==='\u2013'?'none':rankColor(r); return b; }
-const shortLabel=l=>l.replace(/^Session (\d+)$/,'S$1');
+
+function rankChip(rank) {
+  const box = document.createElement('span');
+  box.className = 'jr-rk';
+  box.textContent = rank;
+  box.style.background = rank === '\u2013' ? 'none' : rankColor(rank);
+  return box;
+}
+
+const shortLabel = label => label.replace(/^Session (\d+)$/, 'S$1');
+
 // Sessions in the order they happen: prelims ("Session 2", "Rd3") by number, then elims (octos, quarters, semis,
 // final). Sorting by name alone put "Final" before "Session 1".
-function roundKey(l){
-  const t=(l||'').toLowerCase(), n=+((t.match(/(\d+)\s*$/)||[])[1]||0);
-  const tier=/double/.test(t)?1:/oct/.test(t)?2:/qu?a?rt|qtr/.test(t)?3:/semi/.test(t)?4:/final/.test(t)?5:0;
-  return [tier,n];
+function roundSortKey(label) {
+  const text = (label || '').toLowerCase();
+  const number = +((text.match(/(\d+)\s*$/) || [])[1] || 0);
+
+  const tier = /double/.test(text)
+    ? 1
+    : /oct/.test(text)
+      ? 2
+      : /qu?a?rt|qtr/.test(text)
+        ? 3
+        : /semi/.test(text)
+          ? 4
+          : /final/.test(text)
+            ? 5
+            : 0;
+
+  return [tier, number];
 }
-function roundCmp(a,b){ const x=roundKey(a), y=roundKey(b); return x[0]-y[0]||x[1]-y[1]||a.localeCompare(b,undefined,{numeric:true}); }
+
+function compareRounds(a, b) {
+  const keyA = roundSortKey(a);
+  const keyB = roundSortKey(b);
+  return keyA[0] - keyB[0] || keyA[1] - keyB[1] || a.localeCompare(b, undefined, { numeric: true });
+}
+
 // A session's judges in the order they're drawn: the judges, then the parliamentarian, so the P is always last.
-// seasonMark (season.js) finds each judge's tag by this order too.
-const sessionOrder=s=>[...s.judges.filter(j=>!j.parli).map(j=>({j,unc:false})),...s.judges.filter(j=>j.parli).map(j=>({j,unc:false})),...(s.extra||[]).map(j=>({j,unc:true}))];
+// markJudgesSeenBefore (career.js) finds each judge's tag by this order too.
+const judgesInOrder = session => [
+  ...session.judges.filter(judge => !judge.parli).map(judge => ({ judge, uncounted: false })),
+  ...session.judges.filter(judge => judge.parli).map(judge => ({ judge, uncounted: false })),
+  ...(session.extra || []).map(judge => ({ judge, uncounted: true })),
+];
+
 // One judge: name and rank kept together so a line only ever breaks between judges.
-function pill(j,uncounted){
-  const p=document.createElement('span'); p.className='jr-pill'+(j.name?'':' jr-num')+(j.rank==null?' jr-norank':'');
-  if(j.parli||uncounted){ const m=document.createElement('span'); m.className='jr-p'; m.textContent='P'; m.title=uncounted?'Parliamentarian (not counted in the total)':'Parliamentarian'; p.appendChild(m); }
-  if(j.name){ const n=document.createElement('span'); n.className='jr-nm'; n.appendChild(judgeNode(j)); p.appendChild(n); }
+function judgeTag(judge, uncounted) {
+  const tag = document.createElement('span');
+  tag.className =
+    'jr-pill' + (judge.name ? '' : ' jr-num') + (judge.rank == null ? ' jr-norank' : '');
+
+  if (judge.parli || uncounted) {
+    const parliMark = document.createElement('span');
+    parliMark.className = 'jr-p';
+    parliMark.textContent = 'P';
+    parliMark.title = uncounted ? 'Parliamentarian (not counted in the total)' : 'Parliamentarian';
+    tag.appendChild(parliMark);
+  }
+
+  if (judge.name) {
+    const nameBox = document.createElement('span');
+    nameBox.className = 'jr-nm';
+    nameBox.appendChild(judgeNode(judge));
+    tag.appendChild(nameBox);
+  }
+
   // A parliamentarian with no rank on record: the name alone.
-  if(j.rank!=null) p.appendChild(chip(j.rank)); else p.title='Parliamentarian: no rank on record for this session';
-  return p;
+  if (judge.rank != null) tag.appendChild(rankChip(judge.rank));
+  else tag.title = 'Parliamentarian: no rank on record for this session';
+  return tag;
 }
+
 // One session: its label ("S1", red when the judges split), then a tag per judge. Wrapped tags line up under
 // the first tag, not under the label.
-function sessionLine(s){
-  const line=document.createElement('div'); line.className='jr-line';
-  if(s.raw){ line.classList.add('jr-raw'); line.textContent=s.raw; return line; }
-  const l=document.createElement('span'); l.className='jr-sl'; l.textContent=shortLabel(s.label); l.title=s.label+(s.total!=null?`, total ${s.total}`:'');
-  const sp=splitInfo(s);
-  if(sp){ l.classList.add('jr-sl-split'); l.title+=` \u00b7 split: judges ranked from ${sp.lo} to ${sp.hi}`; }
-  const tags=document.createElement('span'); tags.className='jr-tags';
-  sessionOrder(s).forEach(({j,unc})=>tags.appendChild(pill(j,unc)));
-  line.append(l,tags); return line;
+function sessionLine(session) {
+  const line = document.createElement('div');
+  line.className = 'jr-line';
+  if (session.raw) {
+    line.classList.add('jr-raw');
+    line.textContent = session.raw;
+    return line;
+  }
+  const label = document.createElement('span');
+  label.className = 'jr-sl';
+  label.textContent = shortLabel(session.label);
+  label.title = session.label + (session.total != null ? `, total ${session.total}` : '');
+  const split = splitInfo(session);
+  if (split) {
+    label.classList.add('jr-sl-split');
+    label.title += ` \u00b7 split: judges ranked from ${split.lowest} to ${split.highest}`;
+  }
+  const tags = document.createElement('span');
+  tags.className = 'jr-tags';
+  judgesInOrder(session).forEach(({ judge, uncounted }) =>
+    tags.appendChild(judgeTag(judge, uncounted)),
+  );
+  line.append(label, tags);
+  return line;
 }
-function fillCell(c, sessions){
-  c.textContent=''; c.dataset.jrText=sessions.map(sessionText).join('\n');
-  const box=document.createElement('div'); box.className='jr-sessions';
-  sessions.forEach(s=>box.appendChild(sessionLine(s))); c.appendChild(box);
+
+function fillCell(cell, sessions) {
+  cell.textContent = '';
+  cell.dataset.jrText = sessions.map(sessionText).join('\n');
+  const box = document.createElement('div');
+  box.className = 'jr-sessions';
+  sessions.forEach(session => box.appendChild(sessionLine(session)));
+  cell.appendChild(box);
 }
+
 // Every Judge ranks cell is styled here, since Tabroom's CSS would restyle links and spans.
-function addCellStyles(){
-  if(document.getElementById('judge-ranks-cell-style')) return;
-  const st=document.createElement('style'); st.id='judge-ranks-cell-style';
-  const rules=[
-    // A line's width is capped so the column wraps instead of squeezing the other columns; useSpareWidth lifts the
-    // cap where the column came out wider anyway.
-    '.jr-scroll{max-width:100%;overflow-x:auto;}',
-    // One grid per cell, so every session's label sits in one column and every session's judges start at the same place.
-    // The label column fits "Final" and "Qtr1", so judges start at the same place from row to row too.
-    '.jr-sessions{display:grid;grid-template-columns:minmax(42px,auto) 1fr;align-items:baseline;gap:4px 6px;max-width:max(390px,var(--jr-room,390px));margin:3px 0;line-height:1.3;}',
-    // Tabroom gives every div an empty ::after (a clearfix), which would take a grid cell of its own.
-    '.jr-line{display:contents;}', '.jr-line::before,.jr-line::after,.jr-sessions::after,.jr-sessions::before{content:none !important;display:none !important;}',
-    '.jr-line.jr-raw{display:block;grid-column:1/-1;}',
-    '.jr-tags{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;}',
-    // Tabroom breaks words anywhere (word-break:break-word), which let the table shrink School to one letter.
-    'table.jr-compact > * > tr > th, table.jr-compact > * > tr > td{word-break:normal;overflow-wrap:normal;}',
-    'table.jr-compact > thead > tr > th, table.jr-compact > thead > tr > th .tablesorter-header-inner{white-space:nowrap;word-break:normal;}',
-    '.jr-sl{justify-self:start;padding:0 5px;border:1px solid transparent;border-radius:4px;color:#5a6b7d;font-size:12px;font-weight:700;line-height:1.6;white-space:nowrap;}',
-    '.jr-rk{display:inline-block;min-width:1.7em;padding:0 4px;border-radius:3px;color:#1b1b1b;font-size:12px;font-weight:700;text-align:center;line-height:1.5;}',
-    '.jr-p{display:inline-block;padding:0 3px;border-radius:3px;background:#e7e1f6;color:#4b3a80;font-size:10px;font-weight:700;line-height:1.5;}',
-    // A judge's tag is one piece: P, name and rank fill its height edge to edge, with the same space on both sides of
-    // the name, so a tag without a rank or without a P is as tall and as evenly spaced as the rest.
-    '.jr-pill{display:inline-flex;align-items:stretch;overflow:hidden;white-space:nowrap;border:1px solid #cdd8e3;border-radius:4px;background:#fff;font-size:12.5px;line-height:20px;}',
-    // Each part centers its own text, so P, name, mark and rank share one middle line whatever their font size.
-    '.jr-pill .jr-nm,.jr-pill .jr-rk,.jr-pill .jr-p{display:flex;align-items:center;justify-content:center;height:20px;line-height:20px;}',
-    '.jr-pill .jr-nm{gap:4px;padding:0 7px;}',
-    '.jr-pill .jr-rk{min-width:24px;padding:0 3px;border-radius:0;}',
-    '.jr-pill .jr-p{min-width:16px;padding:0 1px;border-radius:0;}',
-    // An underline drawn as text, not a border: Tabroom's tall line height left a border hanging far below the name.
-    'a.jr-judge{color:#1b365d;text-decoration:underline dotted #8a9bb0 1px;text-underline-offset:2px;}',
-    // Inside a tag the box already marks the name, so the underline waits for the mouse.
-    // Tabroom pads every link by 3px and makes it a block, which made tags taller than their rank.
-    '.jr-pill a.jr-judge{display:block;margin:0;padding:0;border:0;line-height:20px;text-decoration:none;}',
-    'a.jr-judge:hover,a.jr-judge:focus-visible,.jr-pill a.jr-judge:hover,.jr-pill a.jr-judge:focus-visible{text-decoration:underline solid #1b365d 1px;}',
-    // Outlined, not filled: filled colors mean ranks.
-    '.jr-sl.jr-sl-split{border-color:#8b2323;background:#fff;color:#8b2323;}',
-    // Once a row shows its ranks, its own Ranks button has nothing left to do.
-    'tr:has(.jr-sessions) button.jr-row.jr-row{display:none;}',
-    '.jr-hide{display:none !important;}',
-    '.jr-seen{display:inline-flex;align-items:center;color:#6b4fbf;}',
-    '.jr-prep .jr-rk{vertical-align:baseline;}',
-    '.jr-prep .jr-seen,#judge-ranks-bar .jr-seen{vertical-align:-1px;}',
-    '#judge-ranks-bar .jr-seen{display:inline-flex;color:#6b4fbf;}',
-    '.jr-seen svg,#judge-ranks-bar .jr-seen svg{display:block;width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}',
-    'td.jr-break{white-space:nowrap;text-align:left;font-size:12px;}',
-    'td .jr-adv{display:inline-block;padding:1px 6px;border-radius:8px;background:#d6f0d6;color:#1d5a1d;font-weight:600;}',
-    'td .jr-miss{display:inline-block;padding:1px 6px;border-radius:8px;background:#fbe3c8;color:#7a3e00;font-weight:600;}',
-    '#judge-names-note .jr-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:6px;color:#555;}',
-    '#judge-names-note .jr-lg{display:inline-flex;align-items:center;gap:4px;}',
-    '#judge-names-note button.jr-mini{all:revert;margin-left:auto;padding:2px 9px;border:1px solid #b9a24f;border-radius:4px;background:#fff;color:#5a4a10;font:600 12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;cursor:pointer;}',
-    '#judge-names-note button.jr-mini:hover{background:#fff3c4;}'
-  ];
-  // The bar's panels reset every style inside them (against Tabroom's CSS), so repeat the tag styles there.
-  st.textContent=rules.concat(rules.filter(r=>/^(\.|a\.)jr-/.test(r)).map(r=>{ const i=r.indexOf('{');
-    // Every selector in a list needs the prefix, not just the first.
-    return r.slice(0,i).split(',').map(x=>x.startsWith('#')?x:'#judge-ranks-panel '+x).join(',')+r.slice(i); })).join('\n');
-  document.head.appendChild(st);
-  window.addEventListener('resize',useSpareWidth);
+// The bar's panels reset every style inside them (against Tabroom's CSS), so the tag styles are repeated there with
+// #judge-ranks-panel in front. Every selector in a list needs it, not just the first.
+function stylesInsidePanel(css) {
+  const rules = css.replace(/\/\*[^]*?\*\//g, '').match(/[^{}]+\{[^{}]*\}/g);
+
+  return rules
+    .map(rule => rule.trim())
+    .filter(rule => /^(\.|a\.)jr-/.test(rule))
+    .map(rule => {
+      const [selectors, body] = rule.split('{');
+      const prefixed = selectors
+        .split(',')
+        .map(selector => selector.trim())
+        .map(selector => (selector.startsWith('#') ? selector : '#judge-ranks-panel ' + selector));
+      return prefixed.join(', ') + ' {' + body;
+    })
+    .join('\n');
 }
+
+function addCellStyles() {
+  if (document.getElementById('judge-ranks-cell-style')) return;
+  const style = document.createElement('style');
+  style.id = 'judge-ranks-cell-style';
+
+  style.textContent = CELL_STYLES + stylesInsidePanel(CELL_STYLES);
+  document.head.appendChild(style);
+  window.addEventListener('resize', useSpareWidth);
+}
+
 // Lets judge tags use the column's real width. Measured with the cap on, so it never takes room from other columns.
-function useSpareWidth(){
-  const tables=[...document.querySelectorAll('table')].filter(t=>t.querySelector('td > .jr-sessions')&&!t.closest('#judge-ranks-panel'));
-  tables.forEach(t=>t.style.removeProperty('--jr-room'));
-  const room=tables.map(t=>{ const c=t.querySelector('td > .jr-sessions').parentNode, cs=getComputedStyle(c);
-    return Math.floor(c.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)); });
-  tables.forEach((t,i)=>{ if(room[i]>390) t.style.setProperty('--jr-room',room[i]+'px'); });
+function useSpareWidth() {
+  const tables = [...document.querySelectorAll('table')].filter(
+    table => table.querySelector('td > .jr-sessions') && !table.closest('#judge-ranks-panel'),
+  );
+  tables.forEach(table => table.style.removeProperty('--jr-room'));
+
+  const widths = tables.map(table => {
+    const cell = table.querySelector('td > .jr-sessions').parentNode;
+    const style = getComputedStyle(cell);
+    return Math.floor(
+      cell.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+    );
+  });
+
+  tables.forEach((table, i) => {
+    if (widths[i] > 390) table.style.setProperty('--jr-room', widths[i] + 'px');
+  });
 }
+
 // Tabroom's own rank columns (S1 J1, PARL...) repeat what the Judge ranks column shows, and so do the
 // tiebreakers after the first; State makes room. These are hidden once everyone's ranks are filled in.
-function rawColumns(hs){
-  if(!hs.some(x=>/^(Ballots|Judge ranks)$/i.test(x))) return [];
-  const isJ=x=>/^(S\d+\s*J\d+|PARL|Parli|P)$/i.test(x);
-  const keep=x=>!x||/^(Place|Entry|School|Institution|Code|Name|Seed|Chamber|Section|Room|Ballots|Judge ranks|Break)$/i.test(x);
+function redundantColumns(headers) {
+  if (!headers.some(header => /^(Ballots|Judge ranks)$/i.test(header))) return [];
+  const isJudgeColumn = header => /^(S\d+\s*J\d+|PARL|Parli|P)$/i.test(header);
+  const isKept = header =>
+    !header ||
+    /^(Place|Entry|School|Institution|Code|Name|Seed|Chamber|Section|Room|Ballots|Judge ranks|Break)$/i.test(
+      header,
+    );
+
   // Pages without per-judge columns (most Final Places pages) still get their extra tiebreakers hidden.
-  const hide=[]; let first=true;
-  hs.forEach((x,i)=>{ if(keep(x)) return; if(isJ(x)||x==='State'){ hide.push(i); return; } if(first){ first=false; return; } hide.push(i); });
-  return hide;
+  const hidden = [];
+  let first = true;
+
+  headers.forEach((header, i) => {
+    if (isKept(header)) return;
+    if (isJudgeColumn(header) || header === 'State') {
+      hidden.push(i);
+      return;
+    }
+    if (first) {
+      first = false;
+      return;
+    }
+    hidden.push(i);
+  });
+
+  return hidden;
 }
-function headTexts(t){ return [...t.tHead.rows[0].cells].map(c=>c.classList.contains('jr-break')?'Break':c.textContent.trim()); }
+
+function headerTexts(table) {
+  return [...table.tHead.rows[0].cells].map(cell =>
+    cell.classList.contains('jr-break') ? 'Break' : cell.textContent.trim(),
+  );
+}
+
 // Wide results tables (10 judge columns plus tiebreakers) can be wider than Tabroom's main column, and then run
 // under the sidebar. Put each in a box that scrolls sideways instead. Tabroom's sticky header is a separate fixed copy
 // of the header row that follows the sideways scroll, so clip it to the box's edges.
-function fitTables(){
-  document.querySelectorAll('table').forEach(t=>{
-    if(/-sticky$/.test(t.id)||!t.tHead||!t.tHead.rows[0]||t.closest('.jr-scroll,#judge-ranks-panel')) return;
-    if(!headTexts(t).some(x=>/^(Ballots|Judge ranks|Entry)$/.test(x))) return;
-    const box=document.createElement('div'); box.className='jr-scroll';
-    t.parentNode.insertBefore(box,t); box.appendChild(t);
-    const clip=()=>{ const sw=t.id&&document.getElementById(t.id+'-sticky')?.closest('.tablesorter-sticky-wrapper'); if(!sw) return;
-      const b=box.getBoundingClientRect(), r=sw.getBoundingClientRect();
-      sw.style.clipPath=`inset(0 ${Math.max(0,r.right-b.right)}px 0 ${Math.max(0,b.left-r.left)}px)`; };
-    box.addEventListener('scroll',()=>{ window.dispatchEvent(new Event('scroll')); requestAnimationFrame(clip); });
-    window.addEventListener('scroll',()=>requestAnimationFrame(clip),{passive:true});
-    window.addEventListener('resize',()=>requestAnimationFrame(clip));
+function fitTables() {
+  document.querySelectorAll('table').forEach(table => {
+    if (
+      /-sticky$/.test(table.id) ||
+      !table.tHead ||
+      !table.tHead.rows[0] ||
+      table.closest('.jr-scroll,#judge-ranks-panel')
+    )
+      return;
+
+    if (!headerTexts(table).some(header => /^(Ballots|Judge ranks|Entry)$/.test(header))) return;
+    const box = document.createElement('div');
+    box.className = 'jr-scroll';
+    table.parentNode.insertBefore(box, table);
+    box.appendChild(table);
+
+    const clipSticky = () => {
+      const sticky =
+        table.id &&
+        document.getElementById(table.id + '-sticky')?.closest('.tablesorter-sticky-wrapper');
+      if (!sticky) return;
+      const boxRect = box.getBoundingClientRect();
+      const stickyRect = sticky.getBoundingClientRect();
+      sticky.style.clipPath = `inset(0 ${Math.max(0, stickyRect.right - boxRect.right)}px 0 ${Math.max(0, boxRect.left - stickyRect.left)}px)`;
+    };
+
+    box.addEventListener('scroll', () => {
+      window.dispatchEvent(new Event('scroll'));
+      requestAnimationFrame(clipSticky);
+    });
+    window.addEventListener('scroll', () => requestAnimationFrame(clipSticky), { passive: true });
+    window.addEventListener('resize', () => requestAnimationFrame(clipSticky));
   });
 }
-function compactColumns(on){
-  JR.compact=on; let any=false;
-  document.querySelectorAll('table').forEach(t=>{ if(!t.tHead||!t.tHead.rows[0]) return; const hs=headTexts(t);
-    if(!hs.some(x=>/^(Judge ranks|Ballots)$/.test(x))) return;
-    const hide=new Set(rawColumns(hs)); if(hide.size) any=true;
-    t.classList.toggle('jr-compact',on);
-    t.querySelectorAll('tr').forEach(r=>[...r.cells].forEach((c,i)=>c.classList.toggle('jr-hide',on&&hide.has(i)))); });
+
+function compactColumns(on) {
+  pageData.compact = on;
+  let anyHidden = false;
+
+  document.querySelectorAll('table').forEach(table => {
+    if (!table.tHead || !table.tHead.rows[0]) return;
+    const headers = headerTexts(table);
+    if (!headers.some(header => /^(Judge ranks|Ballots)$/.test(header))) return;
+    const hidden = new Set(redundantColumns(headers));
+    if (hidden.size) anyHidden = true;
+    table.classList.toggle('jr-compact', on);
+    table
+      .querySelectorAll('tr')
+      .forEach(row =>
+        [...row.cells].forEach((cell, i) => cell.classList.toggle('jr-hide', on && hidden.has(i))),
+      );
+  });
+
   window.dispatchEvent(new Event('resize'));
-  return any;
+  return anyHidden;
 }
+
 // The note above the table: what happened, a color legend, and the switch for Tabroom's columns.
-function legendItem(...parts){ const g=document.createElement('span'); g.className='jr-lg'; g.append(...parts); return g; }
-function showNote(before,text){
+function legendItem(...parts) {
+  const item = document.createElement('span');
+  item.className = 'jr-lg';
+  item.append(...parts);
+  return item;
+}
+
+function showNote(before, text) {
   addCellStyles();
-  const box=document.getElementById('judge-names-note')||document.createElement('div'); box.id='judge-names-note';
-  box.style.cssText='margin:8px 0;padding:8px 10px;background:#fff8e1;border:1px solid #e0c060;border-radius:4px;font-size:13px;line-height:1.4;';
-  box.textContent='';
-  const msg=document.createElement('div'); msg.textContent=text; box.appendChild(msg);
-  const lg=document.createElement('div'); lg.className='jr-legend';
-  const sp=document.createElement('span'); sp.className='jr-sl jr-sl-split'; sp.textContent='S1';
-  const pm=document.createElement('span'); pm.className='jr-p'; pm.textContent='P';
-  lg.append(legendItem(...[1,3,5,7,'9+'].map(chip),'rank'),legendItem(sp,'judges 5+ apart'),legendItem(pm,'parliamentarian'));
-  const hasRaw=[...document.querySelectorAll('table')].some(t=>t.tHead&&t.tHead.rows[0]&&rawColumns(headTexts(t)).length);
-  if(hasRaw){ const b=document.createElement('button'); b.type='button'; b.className='jr-mini';
-    const label=()=>{ b.textContent=JR.compact===false?'Fewer columns':'All columns'; };
-    label(); b.addEventListener('click',()=>{ compactColumns(JR.compact===false); label(); }); lg.appendChild(b); }
-  box.appendChild(lg);
-  if(before.parentNode.classList.contains('jr-scroll')) before=before.parentNode;
-  before.parentNode.insertBefore(box,before);
+  const box = document.getElementById('judge-names-note') || document.createElement('div');
+  box.id = 'judge-names-note';
+  box.style.cssText =
+    'margin:8px 0;padding:8px 10px;background:#fff8e1;border:1px solid #e0c060;border-radius:4px;font-size:13px;line-height:1.4;';
+  box.textContent = '';
+  const message = document.createElement('div');
+  message.textContent = text;
+  box.appendChild(message);
+  const legend = document.createElement('div');
+  legend.className = 'jr-legend';
+  const splitSample = document.createElement('span');
+  splitSample.className = 'jr-sl jr-sl-split';
+  splitSample.textContent = 'S1';
+  const parliSample = document.createElement('span');
+  parliSample.className = 'jr-p';
+  parliSample.textContent = 'P';
+  legend.append(
+    legendItem(...[1, 3, 5, 7, '9+'].map(rankChip), 'rank'),
+    legendItem(splitSample, 'judges 5+ apart'),
+    legendItem(parliSample, 'parliamentarian'),
+  );
+  const hasRaw = [...document.querySelectorAll('table')].some(
+    table => table.tHead && table.tHead.rows[0] && redundantColumns(headerTexts(table)).length,
+  );
+
+  if (hasRaw) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'jr-mini';
+    const updateLabel = () => {
+      button.textContent = pageData.compact === false ? 'Fewer columns' : 'All columns';
+    };
+    updateLabel();
+    button.addEventListener('click', () => {
+      compactColumns(pageData.compact === false);
+      updateLabel();
+    });
+    legend.appendChild(button);
+  }
+
+  box.appendChild(legend);
+  if (before.parentNode.classList.contains('jr-scroll')) before = before.parentNode;
+  before.parentNode.insertBefore(box, before);
 }
 
 // ---- export: one line per judge's rank ----
 // Names as shown while "Hide other names" is on (ui.js turns it on): everyone except you and the people you track.
 // Your own school stays readable on every row (a teammate's row showing "School C" next to yours would give it away).
-JR.hide={on:false, keep:new Set(), focus:[], keepSchools:new Set(), names:new Map(), schools:new Map()};
-const hideKey=n=>(n||'').replace(/\s+/g,' ').trim().toLowerCase();
-function shownName(n){ const h=JR.hide; if(!h.on||!n||h.keep.has(hideKey(n))) return n;
-  if(!h.names.has(n)) h.names.set(n,'Competitor\u00a0'+(h.names.size+1)); return h.names.get(n); }
-function shownSchool(sc,n){ const h=JR.hide; if(!h.on||!sc||(n&&h.keep.has(hideKey(n)))||h.keepSchools.has(sc)) return sc;
-  if(!h.schools.has(sc)){ const k=h.schools.size; h.schools.set(sc,'School\u00a0'+String.fromCharCode(65+k%26)+(k>=26?Math.floor(k/26)+1:'')); }
-  return h.schools.get(sc); }
-function exportRows(){
-  const out=[['Entry','School','Session','Judge','Rank','Role','Session total','Split']];
-  // In page order, whatever order the rows were filled in.
-  const recs=[...JR.byRow.entries()].filter(([r])=>r.isConnected).sort(([a],[b])=>a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1).map(([,v])=>v);
-  for(const rec of recs) for(const s of rec.sessions){
-    if(s.raw) continue; const sp=splitInfo(s)?'yes':'';
-    const who=shownName(rec.entry), sch=shownSchool(rec.school,rec.entry);
-    s.judges.forEach(j=>out.push([who,sch,s.label,j.name&&j.name!=='?'?j.name:'',j.rank,j.parli?'parliamentarian':'judge',s.total??'',sp]));
-    (s.extra||[]).forEach(j=>out.push([who,sch,s.label,j.name,j.rank,'parliamentarian (not counted)',s.total??'',sp]));
+pageData.hide = {
+  on: false,
+  keep: new Set(),
+  focus: [],
+  keepSchools: new Set(),
+  names: new Map(),
+  schools: new Map(),
+};
+
+function shownName(name) {
+  const hide = pageData.hide;
+  if (!hide.on || !name || hide.keep.has(normalizeName(name))) return name;
+  if (!hide.names.has(name)) hide.names.set(name, 'Competitor\u00a0' + (hide.names.size + 1));
+  return hide.names.get(name);
+}
+
+function shownSchool(school, name) {
+  const hide = pageData.hide;
+  if (
+    !hide.on ||
+    !school ||
+    (name && hide.keep.has(normalizeName(name))) ||
+    hide.keepSchools.has(school)
+  )
+    return school;
+
+  if (!hide.schools.has(school)) {
+    const count = hide.schools.size;
+
+    hide.schools.set(
+      school,
+      'School\u00a0' +
+        String.fromCharCode(65 + (count % 26)) +
+        (count >= 26 ? Math.floor(count / 26) + 1 : ''),
+    );
   }
-  return out;
+
+  return hide.schools.get(school);
 }
-const toCSV=rows=>rows.map(r=>r.map(v=>{const t=String(v??''); return /[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;}).join(',')).join('\r\n');
-const toTSV=rows=>rows.map(r=>r.map(v=>String(v??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');
-function downloadCSV(rows){
-  const name=((document.querySelector('h2,h3')?.textContent||'judge-ranks').trim()+' judge ranks').replace(/[^\w -]+/g,'').trim().replace(/\s+/g,'-')+'.csv';
-  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([toCSV(rows)],{type:'text/csv'})); a.download=name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href),5000); return name;
+
+function exportRows() {
+  const lines = [['Entry', 'School', 'Session', 'Judge', 'Rank', 'Role', 'Session total', 'Split']];
+
+  // In page order, whatever order the rows were filled in.
+  const records = [...pageData.byRow.entries()]
+    .filter(([row]) => row.isConnected)
+    .sort(([rowA], [rowB]) =>
+      rowA.compareDocumentPosition(rowB) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+    )
+    .map(([, record]) => record);
+
+  for (const record of records)
+    for (const session of record.sessions) {
+      if (session.raw) continue;
+      const split = splitInfo(session) ? 'yes' : '';
+      const shownEntry = shownName(record.entry);
+      const school = shownSchool(record.school, record.entry);
+
+      session.judges.forEach(judge =>
+        lines.push([
+          shownEntry,
+          school,
+          session.label,
+          judge.name && judge.name !== '?' ? judge.name : '',
+          judge.rank,
+          judge.parli ? 'parliamentarian' : 'judge',
+          session.total ?? '',
+          split,
+        ]),
+      );
+
+      (session.extra || []).forEach(judge =>
+        lines.push([
+          shownEntry,
+          school,
+          session.label,
+          judge.name,
+          judge.rank,
+          'parliamentarian (not counted)',
+          session.total ?? '',
+          split,
+        ]),
+      );
+    }
+
+  return lines;
 }
-async function copyText(t){
-  try{ await navigator.clipboard.writeText(t); return true; }catch(e){}
-  const ta=document.createElement('textarea'); ta.value=t; ta.style.cssText='position:fixed;left:-9999px;top:0;'; document.body.appendChild(ta); ta.select();
-  let ok=false; try{ ok=document.execCommand('copy'); }catch(e){} ta.remove(); return ok;
+
+const toCSV = rows =>
+  rows
+    .map(row =>
+      row
+        .map(value => {
+          const text = String(value ?? '');
+          return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+        })
+        .join(','),
+    )
+    .join('\r\n');
+
+const toTSV = rows =>
+  rows
+    .map(row => row.map(value => String(value ?? '').replace(/[\t\n]/g, ' ')).join('\t'))
+    .join('\n');
+
+function downloadCSV(rows) {
+  const fileName =
+    ((document.querySelector('h2,h3')?.textContent || 'judge-ranks').trim() + ' judge ranks')
+      .replace(/[^\w -]+/g, '')
+      .trim()
+      .replace(/\s+/g, '-') + '.csv';
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([toCSV(rows)], { type: 'text/csv' }));
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+  return fileName;
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (error) {}
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.style.cssText = 'position:fixed;left:-9999px;top:0;';
+  document.body.appendChild(textarea);
+  textarea.select();
+  let copied = false;
+  try {
+    copied = document.execCommand('copy');
+  } catch (error) {}
+  textarea.remove();
+  return copied;
 }
 
 // ---- judge view: how one judge ranked their chamber ----
 // How closely one judge's ranks followed the rest of the chamber: for each person they ranked, their rank
 // against the average of every other judge's (parli included) rank for that person in that session.
-function agreement(e){
-  const pts=e.rows.filter(r=>Number.isFinite(+r.rank)&&r.otherRanks.length).map(r=>[+r.rank,r.otherRanks.reduce((a,b)=>a+b,0)/r.otherRanks.length]);
-  if(pts.length<3) return null;
-  const n=pts.length, mx=pts.reduce((a,p)=>a+p[0],0)/n, my=pts.reduce((a,p)=>a+p[1],0)/n;
-  let sxy=0,sxx=0,syy=0; pts.forEach(([x,y])=>{sxy+=(x-mx)*(y-my); sxx+=(x-mx)**2; syy+=(y-my)**2;});
-  return {r:sxx&&syy?sxy/Math.sqrt(sxx*syy):null, diff:pts.reduce((a,[x,y])=>a+Math.abs(x-y),0)/n, n};
+function measureAgreement(judgeEntry) {
+  const points = judgeEntry.rows
+    .filter(row => Number.isFinite(+row.rank) && row.otherRanks.length)
+    .map(row => [+row.rank, row.otherRanks.reduce((a, b) => a + b, 0) / row.otherRanks.length]);
+  if (points.length < 3) return null;
+  const count = points.length;
+  const meanRank = points.reduce((a, point) => a + point[0], 0) / count;
+  const meanOthers = points.reduce((a, point) => a + point[1], 0) / count;
+  let sumXY = 0;
+  let sumXX = 0;
+  let sumYY = 0;
+  points.forEach(([x, y]) => {
+    sumXY += (x - meanRank) * (y - meanOthers);
+    sumXX += (x - meanRank) ** 2;
+    sumYY += (y - meanOthers) ** 2;
+  });
+  return {
+    correlation: sumXX && sumYY ? sumXY / Math.sqrt(sumXX * sumYY) : null,
+    diff: points.reduce((a, [x, y]) => a + Math.abs(x - y), 0) / count,
+    count,
+  };
 }
+
 // Describes how a judge ranked, not how good they are: judges can rank differently for good reasons (their paradigm).
-function agreeWord(r){ return r==null?'n/a':r>=0.7?'very similar':r>=0.4?'similar':r>=0.1?'somewhat different':'very different'; }
-function agreePhrase(r){ const w=agreeWord(r); return `their ranks are usually ${w} ${/similar$/.test(w)?'to':'from'} the other judges\u2019 (${r.toFixed(2)})`; }
-const capFirst=t=>t.charAt(0).toUpperCase()+t.slice(1);
-function agreeText(a){ return a&&a.r!=null?`${capFirst(agreeWord(a.r))} (${a.r.toFixed(2)})`:'Not enough ranks'; }
+function agreementWord(correlation) {
+  return correlation == null
+    ? 'n/a'
+    : correlation >= 0.7
+      ? 'very similar'
+      : correlation >= 0.4
+        ? 'similar'
+        : correlation >= 0.1
+          ? 'somewhat different'
+          : 'very different';
+}
+
+function agreementPhrase(correlation) {
+  const word = agreementWord(correlation);
+  return `their ranks are usually ${word} ${/similar$/.test(word) ? 'to' : 'from'} the other judges\u2019 (${correlation.toFixed(2)})`;
+}
+
+const capitalizeFirst = text => text.charAt(0).toUpperCase() + text.slice(1);
+
+function agreementText(agree) {
+  return agree && agree.correlation != null
+    ? `${capitalizeFirst(agreementWord(agree.correlation))} (${agree.correlation.toFixed(2)})`
+    : 'Not enough ranks';
+}
+
 // Every named judge, grouped by chamber. A judge sits in one chamber per session, so judges who ranked the
 // same person in the same session were in the same chamber: that groups them whatever way the page splits
 // its tables (by chamber at Glenbrooks, by placing on most Final Places pages).
-function judgeIndex(){
-  const idx={}, parent={}; let ord=0;
-  const find=k=>parent[k]===k?k:(parent[k]=find(parent[k]));
-  const rows=[...JR.byRow].filter(([row])=>row.isConnected).sort(([a],[b])=>a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1);
-  for(const [,rec] of rows){
-    for(const s of rec.sessions){ if(s.raw) continue;
-      const all=[...s.judges.map(j=>({...j})),...(s.extra||[]).map(j=>({...j,parli:true,uncounted:true}))];
-      const keys=[];
-      all.forEach((j,k)=>{ if(!plainName(j.name)||j.rank==null) return;
-        const key=[s.label,j.name,(j.first||'').charAt(0),j.parli?'P':'',s.chamber||''].join('|');
-        if(!parent[key]) parent[key]=key;
-        const e=idx[key]||(idx[key]={key,name:j.name,first:j.first,parli:j.parli,uncounted:!!j.uncounted,label:s.label,known:s.chamber,chName:s.chamberName,ord:ord++,rows:[]});
+function buildJudgeIndex() {
+  const entries = {};
+  const parents = {};
+  let nextOrder = 0;
+  const findRoot = key => (parents[key] === key ? key : (parents[key] = findRoot(parents[key])));
+  const rows = [...pageData.byRow]
+    .filter(([row]) => row.isConnected)
+    .sort(([rowA], [rowB]) =>
+      rowA.compareDocumentPosition(rowB) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+    );
+
+  for (const [, record] of rows) {
+    for (const session of record.sessions) {
+      if (session.raw) continue;
+      const judges = [
+        ...session.judges.map(judge => ({ ...judge })),
+        ...(session.extra || []).map(judge => ({ ...judge, parli: true, uncounted: true })),
+      ];
+      const keys = [];
+
+      judges.forEach((judge, index) => {
+        if (!isKnownName(judge.name) || judge.rank == null) return;
+
+        const key = [
+          session.label,
+          judge.name,
+          (judge.first || '').charAt(0),
+          judge.parli ? 'P' : '',
+          session.chamber || '',
+        ].join('|');
+
+        if (!parents[key]) parents[key] = key;
+
+        const judgeEntry =
+          entries[key] ||
+          (entries[key] = {
+            key,
+            name: judge.name,
+            first: judge.first,
+            parli: judge.parli,
+            uncounted: !!judge.uncounted,
+            label: session.label,
+            known: session.chamber,
+            chName: session.chamberName,
+            order: nextOrder++,
+            rows: [],
+          });
+
         // A judge with no rank here presided as parliamentarian without ranking: named once under the table, not per row.
-        const others=all.filter((o,m)=>m!==k&&o.rank!=null);
-        all.forEach(o=>{ if(o.rank==null&&plainName(o.name)) (e.noRank=e.noRank||new Set()).add(o.name+(o.parli?'|P':'')); });
-        e.rows.push({entry:rec.entry,school:rec.school,rank:j.rank,total:s.total,others,otherRanks:others.map(o=>+o.rank).filter(Number.isFinite)});
-        keys.push(key); });
-      keys.slice(1).forEach(k=>{ const a=find(keys[0]), b=find(k); if(a!==b) parent[b]=a; });
+        const others = judges.filter(
+          (other, otherIndex) => otherIndex !== index && other.rank != null,
+        );
+
+        judges.forEach(other => {
+          if (other.rank == null && isKnownName(other.name))
+            (judgeEntry.noRank = judgeEntry.noRank || new Set()).add(
+              other.name + (other.parli ? '|P' : ''),
+            );
+        });
+
+        judgeEntry.rows.push({
+          entry: record.entry,
+          school: record.school,
+          rank: judge.rank,
+          total: session.total,
+          others,
+          otherRanks: others.map(other => +other.rank).filter(Number.isFinite),
+        });
+
+        keys.push(key);
+      });
+
+      keys.slice(1).forEach(key => {
+        const rootA = findRoot(keys[0]);
+        const rootB = findRoot(key);
+        if (rootA !== rootB) parents[rootB] = rootA;
+      });
     }
   }
-  const groups={}; Object.values(idx).forEach(e=>{ const g=find(e.key); (groups[g]=groups[g]||[]).push(e); });
-  const bySession={}; Object.values(groups).forEach(g=>{ g.ord=Math.min(...g.map(e=>e.ord)); (bySession[g[0].label]=bySession[g[0].label]||[]).push(g); });
-  Object.values(bySession).forEach(gs=>{ gs.sort((a,b)=>a.ord-b.ord); let n=0;
-    gs.forEach(g=>{ const known=g.find(e=>e.known)?.known, nm=g.find(e=>e.chName)?.chName;
-      const no=known?+known.split('-')[1]+1:++n;
-      const label=nm||'chamber '+no;
-      g.forEach(e=>{ e.chamberNo=no; e.chamberLabel=label; e.group=g; e.agree=agreement(e); }); }); });
-  return Object.values(idx).sort((a,b)=>roundCmp(a.label,b.label)||a.chamberNo-b.chamberNo||a.group.ord-b.group.ord||(a.parli?1:0)-(b.parli?1:0)||a.name.localeCompare(b.name));
+
+  const groups = {};
+  Object.values(entries).forEach(judgeEntry => {
+    const root = findRoot(judgeEntry.key);
+    (groups[root] = groups[root] || []).push(judgeEntry);
+  });
+  const bySession = {};
+  Object.values(groups).forEach(group => {
+    group.order = Math.min(...group.map(judgeEntry => judgeEntry.order));
+    (bySession[group[0].label] = bySession[group[0].label] || []).push(group);
+  });
+
+  Object.values(bySession).forEach(sessionGroups => {
+    sessionGroups.sort((a, b) => a.order - b.order);
+    let unnamedCount = 0;
+
+    sessionGroups.forEach(group => {
+      const known = group.find(judgeEntry => judgeEntry.known)?.known;
+      const chamberName = group.find(judgeEntry => judgeEntry.chName)?.chName;
+      const number = known ? +known.split('-')[1] + 1 : ++unnamedCount;
+      const label = chamberName || 'chamber ' + number;
+
+      group.forEach(judgeEntry => {
+        judgeEntry.chamberNo = number;
+        judgeEntry.chamberLabel = label;
+        judgeEntry.group = group;
+        judgeEntry.agree = measureAgreement(judgeEntry);
+      });
+    });
+  });
+
+  return Object.values(entries).sort(
+    (a, b) =>
+      compareRounds(a.label, b.label) ||
+      a.chamberNo - b.chamberNo ||
+      a.group.order - b.group.order ||
+      (a.parli ? 1 : 0) - (b.parli ? 1 : 0) ||
+      a.name.localeCompare(b.name),
+  );
 }
-function judgeLabel(e){ return `${e.name}${e.parli?' (parli)':''}, ${e.label}, ${e.chamberLabel}`; }
-function showJudgePanel(anchor){
-  const list=judgeIndex();
-  let p=document.getElementById('judge-ranks-panel');
-  if(!p){ p=document.createElement('div'); p.id='judge-ranks-panel'; anchor.parentNode.insertBefore(p,anchor.nextSibling); }
-  if(!list.length){ p.innerHTML=''; const m=document.createElement('div'); m.textContent='No judge names on this page yet, so there is nothing to show by judge.'; p.appendChild(m); return; }
-  p.innerHTML='<div class="jr-ptop"><span class="jr-label">How one judge ranked their chamber</span><select aria-label="Judge"></select><button type="button" class="jr-btn jr-light jr-close" data-a="close">Close</button></div><div class="jr-pbody"></div>';
-  const sel=p.querySelector('select'), body=p.querySelector('.jr-pbody');
-  let lastGroup=null, og=null;
-  list.forEach((e,i)=>{ const g=e.label+', '+e.chamberLabel+' ('+e.group.filter(x=>!x.parli).map(x=>x.name).sort().join(', ')+')';
-    if(e.group!==lastGroup){ og=document.createElement('optgroup'); og.label=g; sel.appendChild(og); lastGroup=e.group; }
-    const o=document.createElement('option'); o.value=i; o.textContent=e.name+(e.parli?' (parli)':'')+(e.agree&&e.agree.r!=null?', '+agreeWord(e.agree.r):'')+' ('+e.rows.length+' ranked)'; og.appendChild(o); });
-  const draw=()=>{ const e=list[+sel.value]; body.textContent='';
-    const h=document.createElement('div'); h.className='jr-phead'; h.append(judgeLabel(e)+' ');
-    const a=judgeNode(e); a.textContent='Paradigm'; h.append(a); body.appendChild(h);
-    // The extension adds this judge's record at other tournaments (season.js); the console snippet doesn't.
-    if(JR.judgeExtra){ const x=document.createElement('div'); x.className='jr-pnote'; body.appendChild(x); JR.judgeExtra(e,x).catch(()=>x.remove()); }
+
+function judgeLabel(judgeEntry) {
+  return `${judgeEntry.name}${judgeEntry.parli ? ' (parli)' : ''}, ${judgeEntry.label}, ${judgeEntry.chamberLabel}`;
+}
+
+function showJudgePanel(anchor) {
+  const judges = buildJudgeIndex();
+  let panel = document.getElementById('judge-ranks-panel');
+  if (!panel) {
+    panel = document.createElement('div');
+    panel.id = 'judge-ranks-panel';
+    anchor.parentNode.insertBefore(panel, anchor.nextSibling);
+  }
+
+  if (!judges.length) {
+    panel.innerHTML = '';
+    const message = document.createElement('div');
+    message.textContent = 'No judge names on this page yet, so there is nothing to show by judge.';
+    panel.appendChild(message);
+    return;
+  }
+
+  panel.innerHTML =
+    '<div class="jr-ptop"><span class="jr-label">How one judge ranked their chamber</span><select aria-label="Judge"></select><button type="button" class="jr-btn jr-light jr-close" data-a="close">Close</button></div><div class="jr-pbody"></div>';
+  const select = panel.querySelector('select');
+  const body = panel.querySelector('.jr-pbody');
+  let lastGroup = null;
+  let optgroup = null;
+
+  judges.forEach((judgeEntry, i) => {
+    const groupLabel =
+      judgeEntry.label +
+      ', ' +
+      judgeEntry.chamberLabel +
+      ' (' +
+      judgeEntry.group
+        .filter(judge => !judge.parli)
+        .map(judge => judge.name)
+        .sort()
+        .join(', ') +
+      ')';
+
+    if (judgeEntry.group !== lastGroup) {
+      optgroup = document.createElement('optgroup');
+      optgroup.label = groupLabel;
+      select.appendChild(optgroup);
+      lastGroup = judgeEntry.group;
+    }
+
+    const option = document.createElement('option');
+    option.value = i;
+
+    option.textContent =
+      judgeEntry.name +
+      (judgeEntry.parli ? ' (parli)' : '') +
+      (judgeEntry.agree && judgeEntry.agree.correlation != null
+        ? ', ' + agreementWord(judgeEntry.agree.correlation)
+        : '') +
+      ' (' +
+      judgeEntry.rows.length +
+      ' ranked)';
+
+    optgroup.appendChild(option);
+  });
+
+  const draw = () => {
+    const judgeEntry = judges[+select.value];
+    body.textContent = '';
+    const heading = document.createElement('div');
+    heading.className = 'jr-phead';
+    heading.append(judgeLabel(judgeEntry) + ' ');
+    const paradigmLink = judgeNode(judgeEntry);
+    paradigmLink.textContent = 'Paradigm';
+    heading.append(paradigmLink);
+    body.appendChild(heading);
+
+    // The extension adds this judge's record at other tournaments (career.js); the console snippet doesn't.
+    if (pageData.judgeExtra) {
+      const record = document.createElement('div');
+      record.className = 'jr-pnote';
+      body.appendChild(record);
+      pageData.judgeExtra(judgeEntry, record).catch(() => record.remove());
+    }
+
     // How each judge in this chamber lined up with the others.
-    const ag=document.createElement('table'); ag.className='jr-ptable jr-agree';
-    ag.innerHTML='<thead><tr><th>Judge</th><th title="Correlation between this judge\u2019s ranks and the average of the other judges\u2019 ranks for the same people: 1 is perfect agreement, 0 is none, below 0 is the opposite order">Ranks like the others?</th><th title="On average, how many ranks this judge was from the other judges\u2019 average for the same person">Avg. ranks apart</th><th>People</th></tr></thead><tbody></tbody>';
-    e.group.slice().sort((x,y)=>(y.agree?.r??-9)-(x.agree?.r??-9)).forEach(x=>{ const tr=document.createElement('tr'); if(x===e) tr.className='jr-sel';
-      [x.name+(x.parli?' (parli)':''),agreeText(x.agree),x.agree?x.agree.diff.toFixed(1):'',String(x.rows.length)].forEach(v=>{const c=document.createElement('td'); c.textContent=v; tr.appendChild(c);}); ag.tBodies[0].appendChild(tr); });
-    const cap=document.createElement('div'); cap.className='jr-pnote'; cap.textContent='One session is a small sample, and judges can rank differently for good reasons. Their paradigm often says why.';
-    body.append(ag,cap);
-    const cap2=document.createElement('div'); cap2.className='jr-phead'; cap2.textContent=`${e.name}\u2019s ranks`; body.appendChild(cap2);
-    const t=document.createElement('table'); t.className='jr-ptable';
-    t.innerHTML='<thead><tr><th>Rank</th><th>Entry</th><th>School</th><th>Other judges</th><th>Session total</th></tr></thead><tbody></tbody>';
-    e.rows.slice().sort((x,y)=>x.rank-y.rank||x.entry.localeCompare(y.entry)).forEach(r=>{
-      const tr=document.createElement('tr'); const td=v=>{const c=document.createElement('td'); if(v instanceof Node) c.appendChild(v); else c.textContent=v??''; tr.appendChild(c);};
-      td(chip(r.rank)); td(shownName(r.entry)); td(shownSchool(r.school,r.entry)); const o=document.createElement('span'); o.className='jr-tags'; [...r.others].sort((x,y)=>(x.parli?1:0)-(y.parli?1:0)).forEach(x=>o.appendChild(pill({...x,name:x.name==='?'?'':x.name},!!x.uncounted))); td(o); td(r.total); t.tBodies[0].appendChild(tr); });
-    body.appendChild(t);
-    (e.noRank?[...e.noRank]:[]).forEach(k=>{ const [nm,P]=k.split('|'); const d=document.createElement('div'); d.className='jr-pnote';
-      d.textContent=`${nm} ${P?'was the parliamentarian and ':''}gave no ranks in this session.`; body.appendChild(d); });
-    const n=document.createElement('div'); n.className='jr-pnote'; n.textContent=e.uncounted?'This parliamentarian\u2019s ranks aren\u2019t counted in the session totals.':'This lists only the people we know had this judge.'; body.appendChild(n); };
-  sel.addEventListener('change',draw);
-  p.querySelector('[data-a="close"]').addEventListener('click',()=>p.remove());
-  draw(); p.scrollIntoView({block:'nearest'});
+    const agreementTable = document.createElement('table');
+    agreementTable.className = 'jr-ptable jr-agree';
+    agreementTable.innerHTML =
+      '<thead><tr><th>Judge</th><th title="Correlation between this judge\u2019s ranks and the average of the other judges\u2019 ranks for the same people: 1 is perfect agreement, 0 is none, below 0 is the opposite order">Ranks like the others?</th><th title="On average, how many ranks this judge was from the other judges\u2019 average for the same person">Avg. ranks apart</th><th>People</th></tr></thead><tbody></tbody>';
+
+    judgeEntry.group
+      .slice()
+      .sort((x, y) => (y.agree?.correlation ?? -9) - (x.agree?.correlation ?? -9))
+      .forEach(other => {
+        const row = document.createElement('tr');
+        if (other === judgeEntry) row.className = 'jr-sel';
+
+        [
+          other.name + (other.parli ? ' (parli)' : ''),
+          agreementText(other.agree),
+          other.agree ? other.agree.diff.toFixed(1) : '',
+          String(other.rows.length),
+        ].forEach(value => {
+          const cell = document.createElement('td');
+          cell.textContent = value;
+          row.appendChild(cell);
+        });
+
+        agreementTable.tBodies[0].appendChild(row);
+      });
+
+    const sampleNote = document.createElement('div');
+    sampleNote.className = 'jr-pnote';
+    sampleNote.textContent =
+      'One session is a small sample, and judges can rank differently for good reasons. Their paradigm often says why.';
+    body.append(agreementTable, sampleNote);
+    const ranksHeading = document.createElement('div');
+    ranksHeading.className = 'jr-phead';
+    ranksHeading.textContent = `${judgeEntry.name}\u2019s ranks`;
+    body.appendChild(ranksHeading);
+    const table = document.createElement('table');
+    table.className = 'jr-ptable';
+    table.innerHTML =
+      '<thead><tr><th>Rank</th><th>Entry</th><th>School</th><th>Other judges</th><th>Session total</th></tr></thead><tbody></tbody>';
+
+    judgeEntry.rows
+      .slice()
+      .sort((x, y) => x.rank - y.rank || x.entry.localeCompare(y.entry))
+      .forEach(person => {
+        const row = document.createElement('tr');
+
+        const addCell = value => {
+          const cell = document.createElement('td');
+          if (value instanceof Node) cell.appendChild(value);
+          else cell.textContent = value ?? '';
+          row.appendChild(cell);
+        };
+
+        addCell(rankChip(person.rank));
+        addCell(shownName(person.entry));
+        addCell(shownSchool(person.school, person.entry));
+        const tags = document.createElement('span');
+        tags.className = 'jr-tags';
+
+        [...person.others]
+          .sort((x, y) => (x.parli ? 1 : 0) - (y.parli ? 1 : 0))
+          .forEach(other =>
+            tags.appendChild(
+              judgeTag({ ...other, name: other.name === '?' ? '' : other.name }, !!other.uncounted),
+            ),
+          );
+
+        addCell(tags);
+        addCell(person.total);
+        table.tBodies[0].appendChild(row);
+      });
+
+    body.appendChild(table);
+
+    (judgeEntry.noRank ? [...judgeEntry.noRank] : []).forEach(key => {
+      const [name, isParli] = key.split('|');
+      const note = document.createElement('div');
+      note.className = 'jr-pnote';
+      note.textContent = `${name} ${isParli ? 'was the parliamentarian and ' : ''}gave no ranks in this session.`;
+      body.appendChild(note);
+    });
+
+    const footnote = document.createElement('div');
+    footnote.className = 'jr-pnote';
+    footnote.textContent = judgeEntry.uncounted
+      ? 'This parliamentarian\u2019s ranks aren\u2019t counted in the session totals.'
+      : 'This lists only the people we know had this judge.';
+    body.appendChild(footnote);
+  };
+
+  select.addEventListener('change', draw);
+  panel.querySelector('[data-a="close"]').addEventListener('click', () => panel.remove());
+  draw();
+  panel.scrollIntoView({ block: 'nearest' });
 }
 
 // ---- who advanced: compares this results page with the next round's results ----
-const LEVELS=[[/octo/i,1],[/quarter|qtr/i,2],[/semi/i,3],[/final/i,4]];
-function levelOf(label){ if(/place|bid|speaker|award|qualif/i.test(label)) return -1; for(const [re,n] of LEVELS) if(re.test(label)) return n; return /prelim|session|round|chamber/i.test(label)?0:-1; }
-const resultLinks=()=>[...document.querySelectorAll('a[href*="event_results.mhtml"]')].map(a=>({label:a.textContent.replace(/\s+/g,' ').trim(),url:new URL(a.getAttribute('href'),location.href)}));
+const LEVELS = [
+  [/octo/i, 1],
+  [/quarter|qtr/i, 2],
+  [/semi/i, 3],
+  [/final/i, 4],
+];
+
+function roundLevel(label) {
+  if (/place|bid|speaker|award|qualif/i.test(label)) return -1;
+  for (const [pattern, level] of LEVELS) if (pattern.test(label)) return level;
+  return /prelim|session|round|chamber/i.test(label) ? 0 : -1;
+}
+
+const resultLinks = () =>
+  [...document.querySelectorAll('a[href*="event_results.mhtml"]')].map(link => ({
+    label: link.textContent.replace(/\s+/g, ' ').trim(),
+    url: new URL(link.getAttribute('href'), location.href),
+  }));
+
 // This page's name in the sidebar ("Prelim Chamber Results", "Final Places"...).
-function resultLabel(){
-  const here=new URLSearchParams(location.search).get('result_id');
-  return resultLinks().find(l=>l.url.searchParams.get('result_id')===here)?.label||[...document.querySelectorAll('h4,h5')].map(h=>h.textContent.trim()).find(t=>/results|places/i.test(t))||'';
+function resultLabel() {
+  const resultId = new URLSearchParams(location.search).get('result_id');
+
+  return (
+    resultLinks().find(link => link.url.searchParams.get('result_id') === resultId)?.label ||
+    [...document.querySelectorAll('h4,h5')]
+      .map(heading => heading.textContent.trim())
+      .find(text => /results|places/i.test(text)) ||
+    ''
+  );
 }
+
 // Whether this page has a next round to compare with, read from the sidebar's results links.
-function breakCheck(){
-  const links=resultLinks(), cur=resultLabel();
-  const lv=levelOf(cur);
-  if(lv<0) return {error:`This page (${cur||'unknown results'}) isn't a round of chambers, so there's no next round to compare with.`};
-  const next=links.filter(l=>levelOf(l.label)>lv).sort((a,b)=>levelOf(a.label)-levelOf(b.label))[0];
-  if(!next) return {error:lv===4?'These are the finals, so nobody advances from here.':'This tournament hasn\u2019t posted results for the next round, so I can\u2019t tell who advanced.'};
-  return {cur,next};
+function findNextRound() {
+  const links = resultLinks();
+  const current = resultLabel();
+  const level = roundLevel(current);
+  if (level < 0)
+    return {
+      error: `This page (${current || 'unknown results'}) isn't a round of chambers, so there's no next round to compare with.`,
+    };
+  const next = links
+    .filter(link => roundLevel(link.label) > level)
+    .sort((a, b) => roundLevel(a.label) - roundLevel(b.label))[0];
+
+  if (!next)
+    return {
+      error:
+        level === 4
+          ? 'These are the finals, so nobody advances from here.'
+          : 'This tournament hasn\u2019t posted results for the next round, so I can\u2019t tell who advanced.',
+    };
+
+  return { current, next };
 }
-async function breakInfo(P,tid){
-  const nn=t=>(t||'').replace(/\s+/g,' ').trim().toLowerCase();
-  const ck=breakCheck(); if(ck.error) return ck;
-  const {cur,next}=ck;
-  const d=(await P(next.url.pathname+next.url.search)).doc;
-  const adv=new Set();
-  d.querySelectorAll('table').forEach(t=>{ const h=t.tHead&&t.tHead.rows[0]; if(!h) return; const i=[...h.cells].findIndex(c=>c.textContent.trim()==='Entry'); if(i<0) return;
-    [...(t.tBodies[0]?.rows||[])].forEach(r=>{ const n=nn(r.cells[i]?.textContent); if(n) adv.add(n); }); });
-  if(!adv.size) return {error:`Couldn\u2019t read the entries on the ${next.label} page.`};
-  return {adv, cur, next:next.label};
+
+async function loadBreakInfo(getPage, tournId) {
+  const check = findNextRound();
+  if (check.error) return check;
+  const { current, next } = check;
+  const doc = (await getPage(next.url.pathname + next.url.search)).doc;
+  const advanced = new Set();
+
+  doc.querySelectorAll('table').forEach(table => {
+    const headerRow = table.tHead && table.tHead.rows[0];
+    if (!headerRow) return;
+    const entryCol = [...headerRow.cells].findIndex(cell => cell.textContent.trim() === 'Entry');
+    if (entryCol < 0) return;
+    [...(table.tBodies[0]?.rows || [])].forEach(row => {
+      const name = normalizeName(row.cells[entryCol]?.textContent);
+      if (name) advanced.add(name);
+    });
+  });
+
+  if (!advanced.size) return { error: `Couldn\u2019t read the entries on the ${next.label} page.` };
+  return { advanced, current, next: next.label };
 }
+
 // Adds a "Break" column: who advanced, and for everyone else how far they were from the last person in
 // their chamber who did, using the tournament's own first tiebreaker column (e.g. RkPm).
-function drawBreak(info){
-  const nn=t=>(t||'').replace(/\s+/g,' ').trim().toLowerCase();
-  let shown=0, tbName='';
-  document.querySelectorAll('table').forEach(t=>{
-    if(/-sticky$/.test(t.id)) return; const h=t.tHead&&t.tHead.rows[0]; if(!h||!t.tBodies[0]) return;
-    const hs=[...h.cells].map(c=>c.classList.contains('jr-break')?'':c.textContent.trim());
-    const ei=hs.indexOf('Entry'); if(ei<0) return;
-    const pi=hs.indexOf('Place'); const lastJ=Math.max(-1,...hs.map((x,i)=>/^(S\d+\s*J\d+|PARL|Parli|P)$/i.test(x)?i:-1));
-    const rows=[...t.tBodies[0].rows]; const num=(r,i)=>{const m=(r.cells[i]?.textContent||'').trim().match(/^-?\d+(\.\d+)?$/); return m?+m[0]:null;};
-    let ti=hs.findIndex((x,i)=>i>lastJ&&lastJ>=0&&x&&!/^(Ballots|Judge ranks|Place|Entry|School|State|Institution)$/i.test(x)&&rows.every(r=>num(r,i)!=null));
-    if(ti<0) ti=pi; if(ti<0) return; tbName=hs[ti];
+function drawBreakColumn(info) {
+  let shown = 0;
+  let tiebreakerName = '';
+
+  document.querySelectorAll('table').forEach(table => {
+    if (/-sticky$/.test(table.id)) return;
+    const headerRow = table.tHead && table.tHead.rows[0];
+    if (!headerRow || !table.tBodies[0]) return;
+    const headers = [...headerRow.cells].map(cell =>
+      cell.classList.contains('jr-break') ? '' : cell.textContent.trim(),
+    );
+    const entryCol = headers.indexOf('Entry');
+    if (entryCol < 0) return;
+    const placeCol = headers.indexOf('Place');
+    const lastJudgeCol = Math.max(
+      -1,
+      ...headers.map((header, i) => (/^(S\d+\s*J\d+|PARL|Parli|P)$/i.test(header) ? i : -1)),
+    );
+    const rows = [...table.tBodies[0].rows];
+    const numberIn = (row, col) => {
+      const match = (row.cells[col]?.textContent || '').trim().match(/^-?\d+(\.\d+)?$/);
+      return match ? +match[0] : null;
+    };
+
+    let tiebreakerCol = headers.findIndex(
+      (header, i) =>
+        i > lastJudgeCol &&
+        lastJudgeCol >= 0 &&
+        header &&
+        !/^(Ballots|Judge ranks|Place|Entry|School|State|Institution)$/i.test(header) &&
+        rows.every(row => numberIn(row, i) != null),
+    );
+
+    if (tiebreakerCol < 0) tiebreakerCol = placeCol;
+    if (tiebreakerCol < 0) return;
+    tiebreakerName = headers[tiebreakerCol];
+
     // Lower is better unless the column falls as Place rises.
-    let lower=true; if(pi>=0&&ti!==pi){ const s=rows.filter(r=>num(r,pi)!=null&&num(r,ti)!=null).sort((a,b)=>num(a,pi)-num(b,pi)); if(s.length>1&&num(s[0],ti)>num(s[s.length-1],ti)) lower=false; }
-    const better=(a,b)=>lower?a<b:a>b;
+    let lowerIsBetter = true;
+
+    if (placeCol >= 0 && tiebreakerCol !== placeCol) {
+      const ranked = rows
+        .filter(row => numberIn(row, placeCol) != null && numberIn(row, tiebreakerCol) != null)
+        .sort((rowA, rowB) => numberIn(rowA, placeCol) - numberIn(rowB, placeCol));
+      if (
+        ranked.length > 1 &&
+        numberIn(ranked[0], tiebreakerCol) > numberIn(ranked[ranked.length - 1], tiebreakerCol)
+      )
+        lowerIsBetter = false;
+    }
+
+    const isBetter = (a, b) => (lowerIsBetter ? a < b : a > b);
+
     // Group by a Chamber column when one table holds several chambers.
-    const ci=hs.findIndex(x=>/^(Chamber|Section|Room)$/i.test(x));
-    const groups={}; rows.forEach(r=>{const g=ci>=0?(r.cells[ci]?.textContent||'').trim():'all'; (groups[g]=groups[g]||[]).push(r);});
-    if(!h.querySelector('th.jr-break')){ const th=document.createElement('th'); th.className='jr-break'; th.textContent='Break'; h.appendChild(th);
-      const sticky=document.getElementById(t.id+'-sticky'); const sh=sticky?.tHead?.rows[0]; if(sh&&!sh.querySelector('th.jr-break')){ sh.appendChild(th.cloneNode(true)); } }
-    const fmt=v=>Number.isInteger(v)?String(v):v.toFixed(2).replace(/\.?0+$/,'');
-    for(const g of Object.values(groups)){
-      const advRows=g.filter(r=>info.adv.has(nn(entryText(r.cells[ei]))));
-      const vals=advRows.map(r=>num(r,ti)).filter(v=>v!=null);
-      const cut=vals.length?vals.reduce((a,b)=>better(a,b)?b:a):null; // the last person in who advanced
-      g.forEach(r=>{
-        let c=r.querySelector('td.jr-break'); if(!c){ c=document.createElement('td'); c.className='jr-break'; r.appendChild(c); }
-        c.textContent=''; const v=num(r,ti); const b=document.createElement('span');
-        if(advRows.includes(r)){ b.className='jr-adv'; b.textContent='Advanced'; c.appendChild(b); }
-        else if(cut==null||v==null){ c.textContent='Didn\u2019t advance'; }
-        else { const gap=Math.abs(v-cut);
-          b.className='jr-miss';
-          if(v===cut){ b.textContent='Tied on '+hs[ti]; b.title=`Same ${hs[ti]} as the last person in this chamber who advanced; lost on a later tiebreaker.`; }
-          else if(better(v,cut)){ b.textContent='Didn\u2019t advance'; b.title=`Better ${hs[ti]} than someone who advanced; the tournament may use other rules.`; }
-          else { b.textContent=`Missed by ${fmt(gap)}`; b.title=`${hs[ti]} ${fmt(v)}; the last person in this chamber to advance had ${fmt(cut)}.`; }
-          c.appendChild(b); }
-        shown++; });
+    const chamberCol = headers.findIndex(header => /^(Chamber|Section|Room)$/i.test(header));
+    const groups = {};
+    rows.forEach(row => {
+      const chamber = chamberCol >= 0 ? (row.cells[chamberCol]?.textContent || '').trim() : 'all';
+      (groups[chamber] = groups[chamber] || []).push(row);
+    });
+
+    if (!headerRow.querySelector('th.jr-break')) {
+      const breakHeader = document.createElement('th');
+      breakHeader.className = 'jr-break';
+      breakHeader.textContent = 'Break';
+      headerRow.appendChild(breakHeader);
+      const sticky = document.getElementById(table.id + '-sticky');
+      const stickyRow = sticky?.tHead?.rows[0];
+      if (stickyRow && !stickyRow.querySelector('th.jr-break')) {
+        stickyRow.appendChild(breakHeader.cloneNode(true));
+      }
+    }
+
+    const formatNumber = value =>
+      Number.isInteger(value) ? String(value) : value.toFixed(2).replace(/\.?0+$/, '');
+
+    for (const group of Object.values(groups)) {
+      const advancedRows = group.filter(row =>
+        info.advanced.has(normalizeName(readEntryName(row.cells[entryCol]))),
+      );
+      const values = advancedRows
+        .map(row => numberIn(row, tiebreakerCol))
+        .filter(value => value != null);
+      const cutoff = values.length ? values.reduce((a, b) => (isBetter(a, b) ? b : a)) : null; // the last person in who advanced
+
+      group.forEach(row => {
+        let cell = row.querySelector('td.jr-break');
+        if (!cell) {
+          cell = document.createElement('td');
+          cell.className = 'jr-break';
+          row.appendChild(cell);
+        }
+        cell.textContent = '';
+        const value = numberIn(row, tiebreakerCol);
+        const badge = document.createElement('span');
+
+        if (advancedRows.includes(row)) {
+          badge.className = 'jr-adv';
+          badge.textContent = 'Advanced';
+          cell.appendChild(badge);
+        } else if (cutoff == null || value == null) {
+          cell.textContent = 'Didn\u2019t advance';
+        } else {
+          const distance = Math.abs(value - cutoff);
+          badge.className = 'jr-miss';
+
+          if (value === cutoff) {
+            badge.textContent = 'Tied on ' + headers[tiebreakerCol];
+            badge.title = `Same ${headers[tiebreakerCol]} as the last person in this chamber who advanced; lost on a later tiebreaker.`;
+          } else if (isBetter(value, cutoff)) {
+            badge.textContent = 'Didn\u2019t advance';
+            badge.title = `Better ${headers[tiebreakerCol]} than someone who advanced; the tournament may use other rules.`;
+          } else {
+            badge.textContent = `Missed by ${formatNumber(distance)}`;
+            badge.title = `${headers[tiebreakerCol]} ${formatNumber(value)}; the last person in this chamber to advance had ${formatNumber(cutoff)}.`;
+          }
+
+          cell.appendChild(badge);
+        }
+
+        shown++;
+      });
     }
   });
-  return {shown, tbName};
+
+  return { shown, tbName: tiebreakerName };
 }

@@ -91,7 +91,7 @@ judge, who advanced, export, my career) are in the extension only.
 ## Repository layout
 - `src/`: the source. `core.js` and `rr.js` work out each rank and its judge, `view.js` draws
   the cells and the judge view, break column and export, `glue.js` fills the table,
-  `season.js` keeps My career and judge history and `feedback.js` the judges' comments and the My career page
+  `career.js` keeps My career and judge history and `feedback.js` the judges' comments and the My career page
   (extension only), `ui.js` draws the button bar.
 - `extension/`: the Chrome extension (Manifest V3). `content.js` is built from `src/`.
 - `snippet/`: the console version, also built from `src/`.

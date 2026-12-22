@@ -1,15 +1,24 @@
 #!/bin/sh
 # Builds extension/content.js and snippet/judge-ranks-snippet.js from src/.
 set -e
-cd "$(dirname "$0")"
-{ echo '// Congress Ballot Reader for Tabroom. Everything runs in your browser; nothing is sent anywhere.'
+cd "$(dirname "$0")/src"
+
+# What both need: reading the ranks and drawing them.
+shared="core.js rr.js cell-styles.js view.js glue.js"
+extension_only="career.js feedback.js prep.js records.js bar-styles.js ui.js"
+
+{
+  echo '// Congress Ballot Reader for Tabroom. Everything runs in your browser; nothing is sent anywhere.'
   echo '(() => {'
-  sed '/^if(typeof module/d' src/core.js
-  cat src/rr.js src/view.js src/glue.js src/season.js src/feedback.js src/prep.js src/records.js src/ui.js
-  echo '})();'; } > extension/content.js
-{ echo '(async () => {'
-  sed '/^if(typeof module/d' src/core.js
-  cat src/rr.js src/view.js src/glue.js
-  echo 'await run();'
-  echo '})();'; } > snippet/judge-ranks-snippet.js
+  cat $shared $extension_only
+  echo '})();'
+} > ../extension/content.js
+
+{
+  echo '(async () => {'
+  cat $shared
+  echo 'await fillJudgeRanks();'
+  echo '})();'
+} > ../snippet/judge-ranks-snippet.js
+
 echo built
