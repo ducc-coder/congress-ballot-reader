@@ -55,10 +55,10 @@ def title_card(lines, ms):
     add(f, ms)
 
 # 1. Hook: the questions people actually ask, one at a time, then the answer
-qs = [("How did that competitor actually do?", 34, BOLD, WHITE),
-      ("How did this judge rank the chamber?", 34, BOLD, WHITE),
-      ("Why didn’t they break?", 34, BOLD, WHITE)]
-sub = ("Your ballots show your judges. This shows everyone’s.", 23, MED, GOLD)
+qs = [("What did the judges reward?", 34, BOLD, WHITE),
+      ("How does this judge rank?", 34, BOLD, WHITE),
+      ("How close was I to breaking?", 34, BOLD, WHITE)]
+sub = ("Your ballots show your ranks. This shows the whole chamber.", 23, MED, GOLD)
 blank = (" ", 34, BOLD, WHITE)
 for n in range(1, 4):
     title_card(qs[:n] + [blank] * (3 - n) + [(" ", 21, MED, GOLD)], 1100)
@@ -79,8 +79,8 @@ B1 = (30, 100, 1110, 748); Z1 = (345, 392, 945, 752)
 add(frame(masked(0), cap, B1, cursor=(300, 150)), 900)
 add(frame(masked(0), cap, B1, cursor=(250, 140), ring=(160, 116, 328, 158)), 800)
 for n in range(1, len(lines) + 1):
-    add(frame(masked(n), caption("Everyone’s ranks, judge by judge"), B1, cursor=(250, 140)), 140)
-add(frame(s1, caption("Everyone’s ranks, judge by judge"), B1), 1200)
+    add(frame(masked(n), caption("The whole chamber, judge by judge"), B1, cursor=(250, 140)), 140)
+add(frame(s1, caption("The whole chamber, judge by judge"), B1), 1200)
 add(frame(s1, caption("Every session, every judge, every rank",
                       "P = parliamentarian  ·  colors show good and bad ranks"), Z1), 3200)
 
@@ -91,8 +91,8 @@ add(frame(s2, caption("See how each judge ranked the chamber", "and how much the
 
 # 4. Pairings prep + paradigm hover
 s3 = img('screenshot-3-pairings-prep.png')
-add(frame(s3, caption("Prep for your judges before the round", "Hover a name to read their paradigm"),
-          box=(40, 170, 940, 710), cursor=(280, 662)), 3400)
+add(frame(s3, caption("Get ready for your judges before the round", "Hover a name to read their paradigm"),
+          box=(40, 185, 940, 725), cursor=(280, 677)), 3400)
 
 # 5. Compare
 s4 = img('screenshot-4-compare.png')

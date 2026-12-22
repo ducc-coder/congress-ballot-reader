@@ -1,7 +1,8 @@
 # Congress Ballot Reader for Tabroom
 
-Your own Tabroom ballots show which judge ranked you what, and coaches can see their own team's. For everyone else,
-Congress results only show totals. This extension shows every competitor's ranks, judge by judge.
+Learn from your Congressional Debate results and get ready for your next judges. Your Tabroom ballots show what each
+judge gave you; this extension shows the rest of the chamber too, judge by judge, so you can see what each judge
+rewarded, where you sat in their order, and how close you were to breaking.
 
 **[Get it on the Chrome Web Store](https://chromewebstore.google.com/detail/congress-ballot-reader-fo/llanbjkcchojpnklenejdmanliefojbl)** (Chrome, Edge and Brave).
 
@@ -22,6 +23,9 @@ It adds a bar above the results table:
   tournament's own first tiebreaker (for example RkPm).
 - **Copy for Sheets / Download CSV:** every judge's rank, one per line (entry, school, session, judge, rank, role,
   session total, split), ready for Google Sheets or Excel.
+- **Hide other names:** for screenshots and sharing. Everyone except you and the people you track shows as
+  "Competitor 1, 2…" and their schools as "School A, B…" (your own school stays), in the table, the By judge panel
+  and copies/downloads. Untick to bring the names back.
 - **Whole tournament on elimination pages:** Semi and Final Chamber Results pages list only that round's ballots.
   When the tournament posts round results pages, each row also gets that person's earlier sessions (prelims, then
   each elim up to this one), so a finalist's row shows their whole tournament.
@@ -44,7 +48,8 @@ It adds a bar above the results table:
   chamber with who each judge ranked higher, and the judges both have had.
 - **Judge prep on pairings pages:** on a Congress round's pairings page, the chambers of the people you track are
   highlighted (with a button to jump there), and each judge they've had before gets a line: their ranks from that
-  judge, and how the judge usually ranks next to the rest of the chamber ("agrees strongly" ... "often disagrees").
+  judge, and how the judge usually ranks next to the rest of the chamber ("ranks like the other judges" ... "ranks very differently",
+  once there are 3 sessions to go on, with how many).
   Hover the line for every tournament and session.
 - **Paradigm preview:** hover any judge's name the extension shows (results, By judge, pairings) to read the start
   of their paradigm without leaving the page. Click the name for the full paradigm on Tabroom.
@@ -53,6 +58,13 @@ It adds a bar above the results table:
 Only from Tabroom pages you could open yourself while signed in; the extension puts them together. When a
 tournament doesn't post enough to name every chamber, it names your own chamber from your Tabroom ballots.
 The parliamentarian is marked "(parli)" when the tournament counts their rank, or listed after the total when it doesn't.
+
+## Using it kindly
+Everything it shows is already on Tabroom for anyone signed in; the extension only puts it in one place. Other
+competitors' ranks are there to help you understand what judges reward, not to rate people. Please don't post
+screenshots of someone else's ranks without asking them (tick "Hide other names" first). The extension won't rank
+competitors against each other across tournaments, and it describes how a judge ranks only once it has three
+sessions to go on.
 
 ## Install (for testing)
 1. Download this repository (Code > Download ZIP) and unzip it.

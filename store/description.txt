@@ -1,4 +1,4 @@
-Your own Tabroom ballots show which judge ranked you what (and coaches see their own team's), but for everyone else, Congress results only show totals. So you can't tell how the people who broke got there, or how a judge ranked the whole chamber.
+Learn from your Congressional Debate results and get ready for your next judges. Your Tabroom ballots show what each judge gave you; this shows you the rest of the chamber too: what each judge rewarded, where you sat in their order, and how close you were to breaking. On pairings pages, it reminds you which judges you've had before and how they ranked you.
 
 Congress Ballot Reader adds a bar above the results table:
 
@@ -15,10 +15,13 @@ Congress Ballot Reader adds a bar above the results table:
 - Paradigm preview: hover a judge's name to read the start of their paradigm without leaving the page.
 - Judge records: each judge's agreement with other judges and parliamentarian sessions, across tournaments you've opened.
 - Copy for Sheets / Download CSV: every judge's rank, one per line, for Google Sheets or Excel.
+- Hide other names: for screenshots and sharing, everyone except you and the people you track shows as "Competitor 1, 2…", in the page and in copies.
 
 Tested on TOC and Glenbrooks results, where the right answer is known: it named the right judge in all 1,208 sessions.
 
 Useful for debaters reading their ballots after a tournament, and for coaches looking at how judges ranked a chamber.
+
+Using it kindly: other competitors' ranks are there to help you understand what judges reward. Please don't post screenshots of someone else's ranks without asking them; tick "Hide other names" first.
 
 Privacy: it runs only on Tabroom results, pairings and your own record pages. It reads tabroom.com pages with your own sign-in and sends nothing anywhere else. "My season" is saved only in your browser's extension storage and never leaves your computer; you can delete it from the panel at any time. Copies and CSV files stay on your computer.
 

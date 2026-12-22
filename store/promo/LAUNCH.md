@@ -23,6 +23,9 @@ it easy for them to pass on, then post where the rest of the community already i
    the store can remove listings for that.
 
 Things to keep in mind:
+- Share it with the demo GIF or the store screenshots, where every name is made up. Avoid posting real results
+  with other people's names and ranks: that's the one way this tool can embarrass someone. If you do share a real
+  page, tick "Hide other names" first.
 - Read r/Debate's rules before posting. If self-promotion is limited, message the mods first and ask.
 - Tabroom added sign-in because of scrapers. The extension only reads pages you open yourself and loads the
   extra ones slowly, but a lot of new users at once could get noticed. You could tell Tabroom about it yourself
@@ -30,47 +33,48 @@ Things to keep in mind:
 
 ## r/Debate post
 
-**Title:** I made a free extension that shows how every judge ranked everyone in a Congress chamber
+**Title:** I made a free extension to help you learn from your Congress ballots and prep for judges
 
 **Body:**
 
-Your own Tabroom ballots show which judge gave you which rank, and coaches can see their team's. But for everyone else, the results page only
-shows totals, like "31". So you can't see how the people who broke over you got there, why someone who looked
-strong didn't advance, or how a judge actually ranked the chamber.
+After a Congress tournament, your Tabroom ballots tell you what each judge gave you. What they don't show is the
+rest of the chamber: what each judge rewarded, where you sat in their order, and how close you were to breaking.
+And before a round, there's no easy way to remember how a judge ranked you last time.
 
-So I built a Chrome extension that puts it together. On any Congress results page, click "Show for everyone"
-and every competitor gets every session's ranks, each with the judge who gave it:
+So I built a Chrome extension for that. On any Congress results page it lays out the whole chamber, session by
+session and judge by judge:
 
 [demo GIF]
 
 It also:
 
-- Flags sessions where the judges were 5+ ranks apart, and marks the parliamentarian
-- Shows how each judge ranked the whole chamber and how much they agreed with the other judges
-- On pairings pages, marks judges you've had before and how they ranked you, and shows a judge's paradigm when
-  you hover their name
-- Keeps your season: one click on your Tabroom record saves every Congress tournament you've done, then you
-  can see judges you keep getting and compare yourself with someone you compete against a lot
-- Copies everything to Google Sheets or a CSV
+- Marks the parliamentarian, and flags sessions where the judges saw the chamber very differently
+- Shows one judge's order for their chamber next to the other judges'
+- On pairings pages, reminds you which judges you've had before and how they ranked you, and shows a judge's
+  paradigm when you hover their name
+- Keeps your season: one click on your Tabroom record saves every Congress tournament you've done
+- Copies your ranks to Google Sheets
 
-It's free, has no account or ads, and doesn't send anything anywhere; it all stays in your browser. You still
-need to be signed in to Tabroom, same as for the results pages. The code is on GitHub if you want to check.
+It's free, has no account or ads, and nothing leaves your browser. It only shows what's already on Tabroom for
+anyone signed in. Other people's ranks are there to help you learn, so please don't post screenshots of someone
+else's ranks without asking them; there's a "Hide other names" box for screenshots.
 
 Works in Chrome, Edge and Brave: https://chromewebstore.google.com/detail/congress-ballot-reader-fo/llanbjkcchojpnklenejdmanliefojbl
 Code: https://github.com/ducc-coder/congress-ballot-reader
 
-If something looks wrong on a tournament's page, let me know which one and I'll fix it. Tabroom pages vary a
-lot between tournaments.
+If something looks wrong on a tournament's page, let me know which one and I'll fix it.
 
 ## Short version (Discord, Instagram story, group chats)
 
-Made a free Chrome extension for Congress: it shows every competitor's ranks, judge by judge, on Tabroom results
-(not just yours), shows how each judge ranked the chamber, and preps you on your judges from pairings. Nothing leaves your browser.
+Made a free Chrome extension for Congress: it lays out your whole chamber judge by judge on Tabroom results, so
+you can see what each judge rewarded, and on pairings it reminds you how your judges ranked you before. Nothing
+leaves your browser.
 https://chromewebstore.google.com/detail/congress-ballot-reader-fo/llanbjkcchojpnklenejdmanliefojbl
 
 ## Team group chat
 
-hey, I made a Chrome extension that shows everyone's ranks judge by judge on Tabroom Congress results, not just
-your own ballots, so you can see how people broke and how each judge ranked the chamber. Also does judge prep on pairings and keeps your season. Free, works in Chrome/Edge/Brave:
+hey, I made a Chrome extension for reading Congress ballots on Tabroom: it shows the whole chamber judge by judge
+so you can see what each judge rewarded, and on pairings it reminds you how a judge ranked you last time. Free,
+works in Chrome/Edge/Brave:
 https://chromewebstore.google.com/detail/congress-ballot-reader-fo/llanbjkcchojpnklenejdmanliefojbl
 lmk if anything breaks

@@ -30,7 +30,10 @@ competitor each rank on Tabroom results pages (`/index/tourn/results/event_resul
   Imported tournaments are marked `from:'ballots'`; `seasonSave` drops the mark when a results page saves the same
   tournament, so an import never overwrites results-page data. Tabroom labels sessions the same way on both
   ("Session 2", "Rd4"), so they merge by label.
-- `src/ui.js`: the bar above the table and the per-row "Judge ranks" buttons (`initBar`). On round results pages
+- `src/ui.js`: the bar above the table and the per-row "Judge ranks" buttons (`initBar`). "Hide other names"
+  (`applyHide`) swaps names and schools in the page for aliases (`shownName`/`shownSchool` in view.js, also used by
+  the By judge panel and exports) and keeps the real text in `data-jr-name`, which `entryText` reads first. The class
+  is `jr-anon`: `jr-hide` is already taken by the compact-table column hiding. On round results pages
   (`round_results.mhtml`, also in the manifest) `roundsInit` offers "Show every session in one table": it builds a
   table with an Entry column from every posted session, then runs `initBar` on it, so run()'s no-Ballots path fills it.
 - `build.sh`: rebuilds `extension/content.js` and `snippet/judge-ranks-snippet.js` from `src/`. Never edit those
