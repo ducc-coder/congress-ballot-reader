@@ -1,9 +1,13 @@
 # Congress Ballot Reader for Tabroom
 
-Tabroom's Congress results pages hide every judge's raw rank in a column called "Ballots", with no judge names.
-This extension adds a bar above the results table:
+Your own Tabroom ballots show which judge ranked you what, and coaches can see their own team's. For everyone else,
+Congress results only show totals. This extension shows every competitor's ranks, judge by judge.
 
-- **Show for everyone:** fills in a "Judge ranks" column, e.g. "Session 3: Meng 5, Liubovich 5, Fusfeld 14 (total 24)".
+**[Get it on the Chrome Web Store](https://chromewebstore.google.com/detail/congress-ballot-reader-fo/llanbjkcchojpnklenejdmanliefojbl)** (Chrome, Edge and Brave).
+
+It adds a bar above the results table:
+
+- **Show for everyone:** fills in a "Judge ranks" column, e.g. "Session 3: Rivera 5, Chen 5, Okafor 14 (total 24)".
   Each rank is colored from green (1) to red (9 or worse), a session where the judges were 5 or more ranks apart is
   marked by a red session label ("S2"), and each judge's name links to their paradigm on Tabroom.
 - **One person:** type a competitor's name to show only their row, highlighted.
@@ -46,12 +50,8 @@ This extension adds a bar above the results table:
   of their paradigm without leaving the page. Click the name for the full paradigm on Tabroom.
 
 ## Where the judge names come from
-1. The tournament's "Round results" pages, when posted. They name each chamber's judges, and the extension matches
-   each person's ranks to them. This names every judge for every person.
-2. Big national tournaments (Nationals, Harvard elims) put judge names in the Ballots column itself.
-3. Otherwise, your own Tabroom ballot page (you need to be signed in). This names your chamber only.
-4. Pages with no Ballots column (e.g. district tournaments) get a column built from the round results pages.
-
+Only from Tabroom pages you could open yourself while signed in; the extension puts them together. When a
+tournament doesn't post enough to name every chamber, it names your own chamber from your Tabroom ballots.
 The parliamentarian is marked "(parli)" when the tournament counts their rank, or listed after the total when it doesn't.
 
 ## Install (for testing)
@@ -61,7 +61,7 @@ The parliamentarian is marked "(parli)" when the tournament counts their rank, o
 4. Open any Congress results page on Tabroom and use the bar above the table.
 
 ## Privacy
-Runs only on Tabroom results pages. It reads pages from tabroom.com with your own sign-in and sends nothing
+Runs only on Tabroom results, pairings and your own record pages. It reads pages from tabroom.com with your own sign-in and sends nothing
 anywhere else. It loads at most a few pages per click, or when you open a results page a tracked person is on.
 "My season" is saved in the extension's own storage in your browser (the `storage` permission), never uploaded.
 "Delete saved data" in that panel removes all of it, and so does removing the extension.
@@ -74,7 +74,7 @@ results page, open the browser console, paste the file's contents and press Ente
 judge, who advanced, export, my season) are in the extension only.
 
 ## Repository layout
-- `src/`: the source. `core.js` decodes the Ballots column, `rr.js` reads round results pages, `view.js` draws
+- `src/`: the source. `core.js` and `rr.js` work out each rank and its judge, `view.js` draws
   the cells and the judge view, break column and export, `glue.js` fills the table,
   `season.js` keeps the season and judge history (extension only), `ui.js` draws the button bar.
 - `extension/`: the Chrome extension (Manifest V3). `content.js` is built from `src/`.
@@ -83,8 +83,8 @@ judge, who advanced, export, my season) are in the extension only.
 - `build.sh`: rebuilds `extension/content.js` and the snippet after you edit `src/`.
 
 ## How it was checked
-On the TOC 2026 and Glenbrooks 2026 results pages, which list judge names in the Ballots column, the round-results
-matching gave the same judge for every rank in all 1,208 sessions.
+On the TOC 2026 and Glenbrooks 2026 results, where the right answer is known, it named the right judge in all
+1,208 sessions.
 
 ## License
 MIT. See [LICENSE](LICENSE).

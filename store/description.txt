@@ -1,4 +1,4 @@
-Tabroom shows Congressional Debate results as totals. The rank each judge gave is in the page, but in a hidden "Ballots" column with no judge names, so you can't tell which judge ranked you 2nd and which ranked you 9th.
+Your own Tabroom ballots show which judge ranked you what (and coaches see their own team's), but for everyone else, Congress results only show totals. So you can't tell how the people who broke got there, or how a judge ranked the whole chamber.
 
 Congress Ballot Reader adds a bar above the results table:
 
@@ -16,13 +16,7 @@ Congress Ballot Reader adds a bar above the results table:
 - Judge records: each judge's agreement with other judges and parliamentarian sessions, across tournaments you've opened.
 - Copy for Sheets / Download CSV: every judge's rank, one per line, for Google Sheets or Excel.
 
-How it names the judges:
-- It reads the tournament's round results pages, which list each chamber's judges, and matches every competitor's ranks to them.
-- At national tournaments that already put judge names in the page, it uses those directly.
-- When a tournament posts no round results, it names your own chamber from your Tabroom ballots.
-- The parliamentarian's rank is marked separately.
-
-Checked against the TOC and Glenbrooks results pages, where Tabroom lists judge names itself: the extension matched all 1,208 sessions.
+Tested on TOC and Glenbrooks results, where the right answer is known: it named the right judge in all 1,208 sessions.
 
 Useful for debaters reading their ballots after a tournament, and for coaches looking at how judges ranked a chamber.
 
