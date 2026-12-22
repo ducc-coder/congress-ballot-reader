@@ -952,6 +952,7 @@ async function showSeasonPanel(anchor){
     f.addEventListener('input',draw); draw(); }
   const n=Object.keys(s.tourns).length;
   const foot=el('div','jr-ptop jr-foot'); foot.append(el('span','jr-pnote',`${n} tournament${n===1?'':'s'} saved.`));
+  if(n){ const rv=el('span','jr-pnote'); const a=el('a',null,'Leave a review'); a.href='https://chromewebstore.google.com/detail/llanbjkcchojpnklenejdmanliefojbl/reviews'; a.target='_blank'; a.rel='noopener'; rv.append('Finding it useful? ',a); foot.appendChild(rv); }
   const del=el('button','jr-btn jr-light','Delete saved data'); del.type='button';
   del.addEventListener('click',async()=>{ if(!confirm('Delete every saved tournament, tracked person and judge from this browser? This can\u2019t be undone.')) return; await chrome.storage.local.remove(SEASON_KEY); redraw(); });
   foot.appendChild(del); p.appendChild(foot);

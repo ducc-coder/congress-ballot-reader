@@ -13,7 +13,7 @@ Education
 English
 
 ## Description
-Learn from your Congressional Debate ballots and get ready for your next judges. Tabroom shows you what each judge gave you. This shows the rest of the chamber too: what each judge rewarded, where you landed in their order, and how close you were to breaking.
+Learn from your Congressional Debate ballots on Tabroom and get ready for your next judges. Tabroom shows you what each judge gave you. This shows the rest of the chamber too: what each judge rewarded, where you landed in their order, and how close you were to breaking. Made for speech and debate competitors and coaches in Congress (Student Congress).
 
 On any Congress results page:
 - Judge ranks: every judge's rank next to every name, for everyone, one person or a team. Each judge links to their paradigm.

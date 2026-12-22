@@ -36,6 +36,9 @@ competitor each rank on Tabroom results pages (`/index/tourn/results/event_resul
   is `jr-anon`: `jr-hide` is already taken by the compact-table column hiding. On round results pages
   (`round_results.mhtml`, also in the manifest) `roundsInit` offers "Show every session in one table": it builds a
   table with an Entry column from every posted session, then runs `initBar` on it, so run()'s no-Ballots path fills it.
+- `extension/background.js` and `extension/welcome.html` (+ `welcome.jpg`, cropped from store screenshot 1): written
+  by hand, not built. The service worker opens the how-to page once on a new install (not on updates). It needs no
+  permission: `chrome.tabs.create` works without "tabs".
 - `build.sh`: rebuilds `extension/content.js` and `snippet/judge-ranks-snippet.js` from `src/`. Never edit those
   two files by hand; edit `src/` and run `sh build.sh`.
 
