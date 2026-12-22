@@ -6,29 +6,24 @@ Demo: `store/promo/demo.gif` (800x560, 23 s, 600 KB; every name in it is made up
 
 ## The plan
 
-The whole audience is Congress competitors and coaches, and most of them hear about tools from a teammate or a
-coach, not from an ad. So: get a few people using it, make it easy for them to pass on, then post where the
-rest of the community already is.
+Most Congress competitors hear about tools from a teammate, not from an ad. So: get a few people using it, make
+it easy for them to pass on, then post where the rest of the community already is.
 
-1. **Before posting anywhere:** upload 1.1.0, so the one-click season import is live. Put the store link at
-   the top of the GitHub README. Check the store page on a phone.
-2. **Your team first (now).** Team group chat, then your coach. Ask two or three teammates to try it on their
-   own results and tell you what confused them. Fix that before the wider posts.
-3. **Your league (next).** Ask your coach to forward the coach note below to the league's coaches. A coach who
-   sends it to their team is worth fifty upvotes.
+1. **Before posting anywhere:** upload 1.1.0, so the one-click season import is live. Check the store page on a
+   phone.
+2. **Your team and close teams (now).** Team group chat first. Ask two or three teammates to try it on their own
+   results and tell you what confused them. Fix that before the wider posts, then send it to friends on other teams.
+3. **Discord.** The short version below, with the demo GIF.
 4. **r/Debate (early January, when the season picks up again).** One post, weeknight evening. Stay in the
    comments for the first few hours; answering questions is most of what makes a post do well.
-5. **Coach groups.** Facebook groups for speech and debate coaches, the NSDA coach community. Lead with judge
-   prep; coaches care about that more than students' own ranks.
-6. **At tournaments.** Show it on your phone between sessions. A printed card with a QR code at the team table
+5. **At tournaments.** Show it on your phone between sessions. A printed card with a QR code at the team table
    works too (I can make one).
-7. **Keep it going.** Answer every bug report fast and say thanks publicly; it's the best advertising there is.
+6. **Keep it going.** Answer every bug report fast and say thanks publicly; it's the best advertising there is.
    When someone says it helped them, ask them to leave a store review. Don't write reviews yourself or trade them;
    the store can remove listings for that.
 
 Things to keep in mind:
 - Read r/Debate's rules before posting. If self-promotion is limited, message the mods first and ask.
-- You don't have to put your name or school on any of these. "A Congress competitor" is enough.
 - Tabroom added sign-in because of scrapers. The extension only reads pages you open yourself and loads the
   extra ones slowly, but a lot of new users at once could get noticed. You could tell Tabroom about it yourself
   first, through Tabroom's help contact (it's run by the NSDA). Your call.
@@ -79,26 +74,3 @@ hey, I made a Chrome extension that shows everyone's ranks judge by judge on Tab
 your own ballots, so you can see how people broke and how each judge ranked the chamber. Also does judge prep on pairings and keeps your season. Free, works in Chrome/Edge/Brave:
 https://chromewebstore.google.com/detail/congress-ballot-reader-fo/llanbjkcchojpnklenejdmanliefojbl
 lmk if anything breaks
-
-## Note for coaches
-
-Subject: Free tool: see each judge's ranks on Tabroom Congress results
-
-Hi [name],
-
-I compete in Congressional Debate and built a free browser extension that might help your team.
-You can see your own students' ballots, but for everyone else in the chamber, Tabroom only shows a rank total.
-The extension shows every rank with the judge who gave it, for every competitor on the page.
-
-Things coaches may find useful:
-- Seeing how each judge ranked the whole chamber, and how much they agreed with the other judges
-- On pairings pages, which judges your students have had before and how those judges ranked them, with each
-  judge's paradigm on hover
-- Copying a whole tournament's ranks to Google Sheets for review
-
-It's free, needs no account, and saves nothing outside the browser. It works in Chrome, Edge and Brave:
-https://chromewebstore.google.com/detail/congress-ballot-reader-fo/llanbjkcchojpnklenejdmanliefojbl
-
-If you'd pass it along to your team, I'd really appreciate it. Happy to answer any questions.
-
-David
