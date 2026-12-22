@@ -1,4 +1,4 @@
-"""Builds store/promo/demo.gif from the anonymized store screenshots.
+"""Builds store/promo/demo.gif from the anonymized store screenshots and one-judge-ranks.png.
 
 Usage: python3 store/promo/make_demo_gif.py .   (run from the repo root)
 """
@@ -28,8 +28,8 @@ BOLD, DEMI, MEDIUM = 0, 2, 5  # positions inside the font file
 frames, durations = [], []
 
 
-def load_screenshot(name):
-    return Image.open(os.path.join(repo, 'store/images', name)).convert('RGB')
+def load_screenshot(name, folder='store/images'):
+    return Image.open(os.path.join(repo, folder, name)).convert('RGB')
 
 
 def load_font(size, weight):
@@ -140,6 +140,11 @@ add_frame(make_frame(
     crop=(45, 20, 895, 530),
     ring=(66, 137, 873, 171),
 ), 3200)
+add_frame(make_frame(
+    load_screenshot('one-judge-ranks.png', folder='store/promo'),
+    make_caption("Everyone, in that judge's order", "next to the rank the other judge gave them"),
+    crop=(70, 36, 1045, 621),
+), 4000)
 
 # 4. Pairings prep + paradigm hover
 add_frame(make_frame(
