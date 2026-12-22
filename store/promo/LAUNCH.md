@@ -9,7 +9,7 @@ Demo: `store/promo/demo.gif` (800x560, 23 s, 600 KB; every name in it is made up
 Most Congress competitors hear about tools from a teammate, not from an ad. So: get a few people using it, make
 it easy for them to pass on, then post where the rest of the community already is.
 
-1. **Before posting anywhere:** have 1.1.2 live, so new users land on the how-to page and the career import
+1. **Before posting anywhere:** have 1.2.0 live, so new users land on the how-to page and the career import
    works. Check the store page on a phone.
 2. **Your team and close teams (now).** Team group chat first. Ask two or three teammates to try it on their own
    results and tell you what confused them. Fix that before the wider posts, then send it to friends on other teams.

@@ -67,3 +67,4 @@ https://github.com/ducc-coder/congress-ballot-reader/blob/main/PRIVACY.md
   2. screenshot-2-by-judge.png: one chamber in each judge's order, and how closely each judge's ranks matched the others.
   3. screenshot-3-pairings-prep.png: judge prep marks and a paradigm preview.
   4. screenshot-4-compare.png: My career, Compare two people.
+  5. screenshot-5-feedback.png: the My career page, what each judge wrote (invented sample feedback).

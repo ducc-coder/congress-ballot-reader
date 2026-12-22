@@ -104,19 +104,19 @@ add_title_card(questions + [answer], 2400)
 
 # 2. Results page: click "Show everyone", ranks appear line by line
 results_shot = load_screenshot('screenshot-1-judge-ranks.png')
-rank_line_centers = [354, 387, 419, 452, 484, 517, 549, 581, 613, 645, 677]
+rank_line_centers = [348, 374, 399, 426, 452, 478, 504, 530, 555, 582, 608]
 whole_page = (30, 100, 1110, 748)
-ranks_close_up = (345, 332, 945, 692)
+ranks_close_up = (336, 326, 846, 632)
 
 
 def hide_ranks_after(visible_lines):
     image = results_shot.copy()
     draw = ImageDraw.Draw(image)
-    top = 340 if visible_lines == 0 else rank_line_centers[visible_lines - 1] + 16
+    top = 330 if visible_lines == 0 else rank_line_centers[visible_lines - 1] + 13
     if visible_lines < len(rank_line_centers):
-        draw.rectangle((352, top, 882, 692), fill=PAGE_BACKGROUND)
+        draw.rectangle((334, top, 881, 626), fill=PAGE_BACKGROUND)
         # the next row fills in too
-        draw.rectangle((344, 703, 882, 800), fill=image.getpixel((800, 750)))
+        draw.rectangle((334, 634, 881, 800), fill=image.getpixel((860, 790)))
     return image
 
 
@@ -124,7 +124,7 @@ one_click = make_caption("One click on any Congress results page")
 whole_chamber = make_caption("The whole chamber, judge by judge")
 every_rank = make_caption("Every session, every judge, every rank",
                           "P = parliamentarian  ·  colors show good and bad ranks")
-button_ring = (160, 112, 306, 156)
+button_ring = (160, 112, 299, 158)
 
 add_frame(make_frame(hide_ranks_after(0), one_click, whole_page, cursor=(300, 150)), 900)
 add_frame(make_frame(hide_ranks_after(0), one_click, whole_page, cursor=(235, 138), ring=button_ring), 800)
@@ -137,26 +137,33 @@ add_frame(make_frame(results_shot, every_rank, ranks_close_up), 3200)
 add_frame(make_frame(
     load_screenshot('screenshot-2-by-judge.png'),
     make_caption("See how each judge ranked the chamber", "and how closely their ranks matched the others"),
-    crop=(50, 30, 900, 540),
-    ring=(64, 196, 557, 227),
+    crop=(45, 20, 895, 530),
+    ring=(66, 137, 873, 171),
 ), 3200)
 
 # 4. Pairings prep + paradigm hover
 add_frame(make_frame(
     load_screenshot('screenshot-3-pairings-prep.png'),
     make_caption("Get ready for your judges before the round", "Hover a name to read their paradigm"),
-    crop=(40, 185, 940, 725),
-    cursor=(280, 677),
+    crop=(45, 160, 895, 670),
+    cursor=(272, 622),
 ), 3400)
 
 # 5. Compare
 add_frame(make_frame(
     load_screenshot('screenshot-4-compare.png'),
     make_caption("Track your career and compare", "Judges you've had before, head-to-head in the same chamber"),
-    crop=(50, 0, 890, 504),
+    crop=(45, 30, 895, 540),
 ), 3200)
 
-# 6. End card
+# 6. Feedback
+add_frame(make_frame(
+    load_screenshot('screenshot-5-feedback.png'),
+    make_caption("Every judge's feedback in one place", "Search what they wrote, all the way back"),
+    crop=(160, 80, 1010, 590),
+), 3400)
+
+# 7. End card
 add_title_card([
     ("Congress Ballot Reader for Tabroom", 34, BOLD, WHITE),
     ("Free on the Chrome Web Store", 26, DEMI, GOLD),

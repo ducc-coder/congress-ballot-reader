@@ -19,7 +19,7 @@ shows no ads. Everything it saves stays in your own browser.
   opened the pages yourself. It loads them one at a time and keeps them only until you leave the page.
 
 ## What it saves
-"My career" (called "My season" before version 1.1.2) is saved in the extension's own storage in your browser (`chrome.storage.local`):
+"My career" (called "My season" before version 1.2.0) is saved in the extension's own storage in your browser (`chrome.storage.local`):
 - the names of the people you choose to track (you, automatically, unless you turn that off), and their places and
   judge ranks from the tournaments you open;
 - the feedback judges wrote to you on your own ballots, when you add tournaments from your own Tabroom record;

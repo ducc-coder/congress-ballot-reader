@@ -13,7 +13,7 @@ competitor each rank on Tabroom results pages (`/index/tourn/results/event_resul
 - `src/glue.js`: `fillJudgeRanks({only, say, scroll})` fills the "Judge ranks" column; `only` is a name or a Set (a team). `readEntryName()` reads a name without
   the extension's own row button.
 - `src/career.js` (extension only, not in the snippet): "My career", which spans every year (it was
-  "My season" before 1.1.2; the storage key and the saved field names listed at the top of the file must not
+  "My season" before 1.2.0; the storage key and the saved field names listed at the top of the file must not
   change, or people lose what they saved). Saves tracked people's sessions and every judge's
   per-session numbers to `chrome.storage.local` (`saveCareer`, run after every bar action), marks judges a tracked
   person had before (↺), the My career panel, and the judge history line in "By judge" (`pageData.judgeExtra`). The signed-in
