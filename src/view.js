@@ -198,8 +198,10 @@ function judgeIndex(){
         const key=[s.label,j.name,(j.first||'').charAt(0),j.parli?'P':'',s.chamber||''].join('|');
         if(!parent[key]) parent[key]=key;
         const e=idx[key]||(idx[key]={key,name:j.name,first:j.first,parli:j.parli,uncounted:!!j.uncounted,label:s.label,known:s.chamber,chName:s.chamberName,ord:ord++,rows:[]});
-        const others=all.filter((o,m)=>m!==k);
-        e.rows.push({entry:rec.entry,school:rec.school,rank:j.rank,total:s.total,others:others.map(o=>(o.name&&o.name!=='?'?o.name+' ':'')+o.rank),otherRanks:others.map(o=>+o.rank).filter(Number.isFinite)});
+        // A judge with no rank here presided as parliamentarian without ranking: named once under the table, not per row.
+        const others=all.filter((o,m)=>m!==k&&o.rank!=null);
+        all.forEach(o=>{ if(o.rank==null&&plainName(o.name)) (e.noRank=e.noRank||new Set()).add(o.name+(o.parli?'|P':'')); });
+        e.rows.push({entry:rec.entry,school:rec.school,rank:j.rank,total:s.total,others:others.map(o=>(o.name&&o.name!=='?'?o.name+(o.parli?' (parli)':'')+' ':'')+o.rank),otherRanks:others.map(o=>+o.rank).filter(Number.isFinite)});
         keys.push(key); });
       keys.slice(1).forEach(k=>{ const a=find(keys[0]), b=find(k); if(a!==b) parent[b]=a; });
     }
@@ -245,6 +247,8 @@ function showJudgePanel(anchor){
       const tr=document.createElement('tr'); const td=v=>{const c=document.createElement('td'); if(v instanceof Node) c.appendChild(v); else c.textContent=v??''; tr.appendChild(c);};
       td(chip(r.rank)); td(r.entry); td(r.school); td(r.others.join(', ')); td(r.total); t.tBodies[0].appendChild(tr); });
     body.appendChild(t);
+    (e.noRank?[...e.noRank]:[]).forEach(k=>{ const [nm,P]=k.split('|'); const d=document.createElement('div'); d.className='jr-pnote';
+      d.textContent=`${nm} ${P?'was the parliamentarian and ':''}gave no ranks in this session.`; body.appendChild(d); });
     const n=document.createElement('div'); n.className='jr-pnote'; n.textContent=e.uncounted?'This parliamentarian\u2019s ranks aren\u2019t counted in the session totals.':'Only people whose ranks from this judge could be named are listed.'; body.appendChild(n); };
   sel.addEventListener('change',draw);
   p.querySelector('[data-a="close"]').addEventListener('click',()=>p.remove());
