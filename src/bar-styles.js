@@ -75,6 +75,10 @@ const BAR_STYLES = /* css */ `
     letter-spacing: normal;
   }
 
+  #judge-ranks-bar a.jr-btn {
+    text-decoration: none;
+  }
+
   #judge-ranks-bar .jr-btn:hover {
     background: #26497a;
   }

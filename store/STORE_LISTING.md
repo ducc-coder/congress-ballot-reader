@@ -46,8 +46,9 @@ Shows the judge-by-judge ranks behind Congressional Debate results on Tabroom re
 storage: saves "My career" (results of people the user chooses to track, and judge statistics from pages they
 open) in chrome.storage.local on the user's own computer. Nothing is uploaded. The content script runs only on
 https://www.tabroom.com/index/tourn/results/event_results.mhtml*,
-https://www.tabroom.com/index/tourn/results/round_results.mhtml* and
-https://www.tabroom.com/index/tourn/postings/round.mhtml* (pairings), and on the signed-in user's own record
+https://www.tabroom.com/index/tourn/results/round_results.mhtml*,
+https://www.tabroom.com/index/tourn/postings/round.mhtml* (pairings) and
+https://www.tabroom.com/index/tourn/fields.mhtml* (entries), and on the signed-in user's own record
 pages https://www.tabroom.com/user/student/index.mhtml* and https://www.tabroom.com/user/student/history.mhtml*.
 It reads other tabroom.com result, ballot and paradigm pages from the same site.
 

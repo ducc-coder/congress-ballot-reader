@@ -11,7 +11,7 @@ shows no ads. Everything it saves stays in your own browser.
 
 ## What it reads
 - **Tabroom pages you open.** It runs only on Tabroom results pages (`event_results.mhtml`), round results pages
-  (`round_results.mhtml`), pairings pages (`postings/round.mhtml`), and your own Tabroom record pages
+  (`round_results.mhtml`), pairings pages (`postings/round.mhtml`), entries pages (`fields.mhtml`), and your own Tabroom record pages
   (`user/student/index.mhtml` and `user/student/history.mhtml`, which list your tournaments and your ballots).
 - **Other Tabroom pages, when you ask.** When you click one of its buttons (or hover a judge's name for a paradigm
   preview), it loads other tabroom.com pages for the same tournament: round results, pairings, your own ballots,
@@ -37,7 +37,8 @@ click them. Neither sends anything anywhere.
 ## What it does not do
 - It does not collect, transmit, sell or share personal information.
 - It does not read your Tabroom password or any page outside tabroom.com.
-- It does not use cookies of its own, remote code, or third-party services.
+- It does not use cookies of its own, remote code, or third-party services. The Congress Wire and DebQuery buttons on
+  entries pages are ordinary links: they open those sites in a new tab when you click, and the extension sends them nothing.
 
 ## Children
 Many Tabroom users are high school students. Because the extension collects nothing and sends nothing, it gathers

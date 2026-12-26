@@ -481,6 +481,7 @@ if (getCareerPage()) initCareerPage();
 else if (/\/user\/student\/history\.mhtml/.test(location.pathname)) initBallotsPage();
 else if (/\/user\/student\/index\.mhtml/.test(location.pathname)) initRecordsPage();
 else if (/\/postings\/round\.mhtml/.test(location.pathname)) initPairingsPrep();
+else if (/\/tourn\/fields\.mhtml/.test(location.pathname)) initEntriesPage();
 else if (/round_results\.mhtml/.test(location.pathname)) {
   initRoundsPage();
   initParadigmHover();

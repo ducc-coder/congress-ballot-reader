@@ -372,3 +372,43 @@ async function initPairingsPrep() {
   const barPlace = table.closest('.jr-scroll') || table;
   barPlace.parentNode.insertBefore(bar, barPlace);
 }
+
+// ---- entries pages (/index/tourn/fields.mhtml): where to look up the people in a Congress field ----
+// Plain links to other people's ranking sites. Nothing is read from them or sent to them, and neither has a page per tournament.
+const RANKING_SITES = [
+  {
+    name: 'Congress Wire',
+    url: 'https://congresswire.org/tournaments',
+    title: 'National rankings and upcoming fields. Opens congresswire.org in a new tab.',
+  },
+  {
+    name: 'DebQuery',
+    url: 'https://debquery.online/',
+    title: 'Ratings and break rates. Opens debquery.online in a new tab.',
+  },
+];
+
+function initEntriesPage() {
+  if (document.getElementById('judge-ranks-bar')) return;
+  const heading = [...document.querySelectorAll('.main h5')].find(element =>
+    /^\s*Field in\b/.test(element.textContent),
+  );
+  const table = document.getElementById('fieldsort');
+  if (!table || !heading || !CONGRESS_DIVISION.test(heading.textContent)) return;
+
+  addBarStyles();
+  const bar = makeElement('div');
+  bar.id = 'judge-ranks-bar';
+  bar.append(makeElement('span', 'jr-label', 'Look up this field:'));
+
+  RANKING_SITES.forEach(site => {
+    const link = makeElement('a', 'jr-btn jr-light', site.name);
+    link.href = site.url;
+    link.title = site.title;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    bar.appendChild(link);
+  });
+
+  table.parentNode.insertBefore(bar, table);
+}

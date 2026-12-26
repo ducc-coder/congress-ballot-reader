@@ -10,6 +10,7 @@ On any Congress results page:
 Before a round:
 - Judge prep: on a Congress pairings page, your chamber is highlighted, and judges you've had before show the ranks they gave you.
 - Paradigm preview: hover a judge's name to read their paradigm.
+- Look up the field: links to Congress Wire and DebQuery on Congress entries pages.
 
 Across your career:
 - My career: your ranks and judges from every tournament, added in one click from your Tabroom record.

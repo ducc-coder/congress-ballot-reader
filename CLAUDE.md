@@ -37,7 +37,9 @@ competitor each rank on Tabroom results pages (`/index/tourn/results/event_resul
 - `src/prep.js` (extension only): judge prep on Congress pairings pages (`/index/tourn/postings/round.mhtml`, a
   "Ch.|Location|Judges|Entries" table; debate pairings are left alone), using My career's saved data, and the paradigm
   preview shown on hover over any `a.jr-judge` link (`loadParadigmPreview` reads `div.paradigm` as plain text, never
-  Tabroom's HTML; a search with several matches says so instead of guessing).
+  Tabroom's HTML; a search with several matches says so instead of guessing). Also `initEntriesPage`: links to Congress Wire
+  and DebQuery on a Congress event's entries page (`fields.mhtml`, heading "Field in <event>"). Links only: DebQuery's terms ban
+  scraping and Congress Wire has no public API, so don't load their data.
 - `src/records.js` (extension only): My career from the signed-in competitor's own record. On one tournament's
   ballots page (`/user/student/history.mhtml`, a "Round|Start|Room|Chamber|Chart|Judges & Results" table per Congress
   event; judge "Last, First" in a `title`, then a `title="Rank"` element; no rank = presided) it saves that tournament

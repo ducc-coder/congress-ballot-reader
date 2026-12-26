@@ -4818,6 +4818,46 @@ async function initPairingsPrep() {
   const barPlace = table.closest('.jr-scroll') || table;
   barPlace.parentNode.insertBefore(bar, barPlace);
 }
+
+// ---- entries pages (/index/tourn/fields.mhtml): where to look up the people in a Congress field ----
+// Plain links to other people's ranking sites. Nothing is read from them or sent to them, and neither has a page per tournament.
+const RANKING_SITES = [
+  {
+    name: 'Congress Wire',
+    url: 'https://congresswire.org/tournaments',
+    title: 'National rankings and upcoming fields. Opens congresswire.org in a new tab.',
+  },
+  {
+    name: 'DebQuery',
+    url: 'https://debquery.online/',
+    title: 'Ratings and break rates. Opens debquery.online in a new tab.',
+  },
+];
+
+function initEntriesPage() {
+  if (document.getElementById('judge-ranks-bar')) return;
+  const heading = [...document.querySelectorAll('.main h5')].find(element =>
+    /^\s*Field in\b/.test(element.textContent),
+  );
+  const table = document.getElementById('fieldsort');
+  if (!table || !heading || !CONGRESS_DIVISION.test(heading.textContent)) return;
+
+  addBarStyles();
+  const bar = makeElement('div');
+  bar.id = 'judge-ranks-bar';
+  bar.append(makeElement('span', 'jr-label', 'Look up this field:'));
+
+  RANKING_SITES.forEach(site => {
+    const link = makeElement('a', 'jr-btn jr-light', site.name);
+    link.href = site.url;
+    link.title = site.title;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    bar.appendChild(link);
+  });
+
+  table.parentNode.insertBefore(bar, table);
+}
 // ---- My career from your own Tabroom record (extension only) ----
 // Two of the signed-in competitor's own pages: one tournament's ballots (/user/student/history.mhtml, every session
 // with each judge's full name and rank) and the list of every tournament entered (/user/student/index.mhtml, linking
@@ -5255,6 +5295,10 @@ const BAR_STYLES = /* css */ `
     cursor: pointer;
     text-transform: none;
     letter-spacing: normal;
+  }
+
+  #judge-ranks-bar a.jr-btn {
+    text-decoration: none;
   }
 
   #judge-ranks-bar .jr-btn:hover {
@@ -6387,6 +6431,7 @@ if (getCareerPage()) initCareerPage();
 else if (/\/user\/student\/history\.mhtml/.test(location.pathname)) initBallotsPage();
 else if (/\/user\/student\/index\.mhtml/.test(location.pathname)) initRecordsPage();
 else if (/\/postings\/round\.mhtml/.test(location.pathname)) initPairingsPrep();
+else if (/\/tourn\/fields\.mhtml/.test(location.pathname)) initEntriesPage();
 else if (/round_results\.mhtml/.test(location.pathname)) {
   initRoundsPage();
   initParadigmHover();

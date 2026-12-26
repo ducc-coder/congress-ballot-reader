@@ -55,6 +55,8 @@ It adds a bar above the results table:
   judge, and how the judge usually ranks next to the rest of the chamber ("ranks like the other judges" ... "ranks very differently",
   once there are 3 sessions to go on, with how many).
   Hover the line for every tournament and session.
+- **Look up the field:** a Congress event's Entries page has buttons that open Congress Wire and DebQuery (other people's
+  ranking sites) in a new tab. Nothing is sent to them.
 - **Paradigm preview:** hover any judge's name the extension shows (results, By judge, pairings) to read the start
   of their paradigm without leaving the page. Click the name for the full paradigm on Tabroom.
 
@@ -76,7 +78,7 @@ across tournaments, and it describes how a judge ranks only once it has three se
 4. Open any Congress results page on Tabroom and use the bar above the table.
 
 ## Privacy
-Runs only on Tabroom results, pairings and your own record pages. It reads pages from tabroom.com with your own sign-in and sends nothing
+Runs only on Tabroom results, pairings, entries and your own record pages. It reads pages from tabroom.com with your own sign-in and sends nothing
 anywhere else. It loads at most a few pages per click, or when you open a results page a tracked person is on.
 "My career" is saved in the extension's own storage in your browser (the `storage` permission), never uploaded.
 "Delete saved data" in that panel removes all of it, and so does removing the extension.
